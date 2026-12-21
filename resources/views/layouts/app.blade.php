@@ -9,7 +9,7 @@
     <link href="https://bunny.net" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-['Manrope'] antialiased bg-slate-50 text-slate-900">
+<body class="font-['Manrope'] antialiased bg-slate-50 text-slate-900" style="font-family: 'Manrope'">
     <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
         
         <!-- Боковое меню (Sidebar) -->
