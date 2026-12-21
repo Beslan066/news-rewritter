@@ -122,52 +122,73 @@ class ParseSourcesCommand extends Command
      */
     protected function parseWeb(Source $source): void
     {
+        $pageUrl = $this->normalizeUrl($source->url);
+        $parsedBase = parse_url($pageUrl);
+        $baseHost = $parsedBase['host'] ?? '';
+        $baseOrigin = ($parsedBase['scheme'] ?? 'https') . '://' . $baseHost;
+
         $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
             ->timeout(15)
-            ->get($source->url);
+            ->get($pageUrl);
 
         if ($response->failed()) return;
 
-        $html = $response->body();
-        $crawler = new Crawler($html, $source->url);
+        $crawler = new Crawler($response->body());
 
-        // Шаг А: Проверяем, есть ли у сайта скрытая RSS-лента в <head>
+        // Шаг А: Ищем скрытую RSS-ленту в <head>
         $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
         if ($rssLink->count() > 0) {
-            $feedUrl = $rssLink->first()->link()->getUri();
-            $this->line(" -> Найдена встроенная RSS-лента: {$feedUrl}");
-            $this->parseRss($source, $feedUrl);
-            return;
+            $href = $rssLink->first()->attr('href');
+            if ($href) {
+                $feedUrl = $this->resolveUrl($href, $baseOrigin);
+                $this->line(" -> Найдена встроенная RSS-лента: {$feedUrl}");
+                $this->parseRss($source, $feedUrl);
+                return;
+            }
         }
 
-        // Шаг Б: Если RSS нет, собираем ссылки на статьи со страницы
-        $baseHost = parse_url($source->url, PHP_URL_HOST);
+        // Шаг Б: Собираем внутренние ссылки на статьи со страницы
         $articleUrls = [];
 
-        $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, &$articleUrls) {
-            $href = $node->attr('href');
+        $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, $baseOrigin, &$articleUrls) {
+            $href = trim((string) $node->attr('href'));
             $text = trim($node->text());
 
-            // Ищем ссылки с длинным заголовком (похожим на название новости)
-            if (!$href || mb_strlen($text) < 35) return;
+            // Пропускаем якоря, пустые ссылки, телефоны, почту и короткие пункты меню
+            if (empty($href) || str_starts_with($href, '#') || str_starts_with($href, 'javascript:') || str_starts_with($href, 'mailto:') || str_starts_with($href, 'tel:')) {
+                return;
+            }
 
-            try {
-                $fullUrl = $node->link()->getUri();
-                $linkHost = parse_url($fullUrl, PHP_URL_HOST);
+            if (mb_strlen($text) < 35) return;
 
-                // Берем только внутренние ссылки того же сайта
-                if ($linkHost === $baseHost && !in_array($fullUrl, $articleUrls)) {
-                    $articleUrls[] = $fullUrl;
-                }
-            } catch (Exception $e) {
-                // Игнорируем некорректные ссылки (javascript:, mailto: и т.д.)
+            $fullUrl = $this->resolveUrl($href, $baseOrigin);
+            $linkHost = parse_url($fullUrl, PHP_URL_HOST);
+
+            if ($linkHost === $baseHost && !in_array($fullUrl, $articleUrls)) {
+                $articleUrls[] = $fullUrl;
             }
         });
+
+        $this->line(" -> Найдено потенциальных статей: " . count($articleUrls));
 
         // Заходим в 3 свежие статьи и забираем их текст
         foreach (array_slice($articleUrls, 0, 3) as $articleUrl) {
             $this->scrapeSingleArticle($source, $articleUrl);
         }
+    }
+
+    /**
+     * Безопасная склейка относительного пути и домена
+     */
+    protected function resolveUrl(string $href, string $baseOrigin): string
+    {
+        if (preg_match('#^https?://#i', $href)) {
+            return $href;
+        }
+        if (str_starts_with($href, '//')) {
+            return 'https:' . $href;
+        }
+        return rtrim($baseOrigin, '/') . '/' . ltrim($href, '/');
     }
 
     /**
