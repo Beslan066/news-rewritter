@@ -9,9 +9,6 @@
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>
-        body { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; }
-    </style>
 </head>
 <body class="antialiased bg-slate-50 text-slate-900" >
     <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
