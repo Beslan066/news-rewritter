@@ -19,8 +19,14 @@ class ParseSourcesCommand extends Command
     {
         $sources = Source::with('user')
             ->where('is_active', true)
-            ->whereHas('user', fn($q) => $q->where('token_balance', '>=', 500)->where('is_active', true))
+            ->whereHas('user', function ($q) {
+                $q->where('is_active', true)
+                ->where('token_balance', '>=', 500)
+                ->whereNotNull('subscription_ends_at')
+                ->where('subscription_ends_at', '>', now());
+            })
             ->get();
+
 
         foreach ($sources as $source) {
             $this->info("Проверяем источник [{$source->type}]: {$source->name}");

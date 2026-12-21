@@ -48,4 +48,13 @@ public function articles()
 {
     return $this->hasMany(Article::class);
 }
+
+public function hasActiveSubscription(): bool
+{
+    return $this->is_active 
+        && $this->token_balance >= 500 
+        && $this->subscription_ends_at !== null 
+        && $this->subscription_ends_at->isFuture();
+}
+
 }

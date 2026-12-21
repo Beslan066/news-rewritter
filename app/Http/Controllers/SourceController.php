@@ -45,4 +45,17 @@ class SourceController extends Controller
 
         return redirect()->route('sources.index')->with('success', 'Источник удален.');
     }
+
+    public function parseNow()
+    {
+        if (!auth()->user()->hasActiveSubscription()) {
+            return redirect()->route('billing.index')
+                ->with('error', 'Парсинг недоступен: оплатите тариф или пополните баланс токенов.');
+        }
+
+        \Illuminate\Support\Facades\Artisan::call('sources:parse');
+
+        return redirect()->route('dashboard')
+            ->with('success', 'Ручной парсинг запущен! Новые статьи появятся в ленте через 10–15 секунд.');
+    }
 }

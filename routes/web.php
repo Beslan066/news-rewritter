@@ -4,11 +4,20 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromptController;
 use App\Http\Controllers\SourceController;
+use App\Http\Controllers\BillingController;
+
 use Illuminate\Support\Facades\Route;
 
+Route::post('/webhooks/yookassa', [BillingController::class, 'webhook'])->name('webhooks.yookassa');
+
+
 Route::get('/', function () {
-    return redirect()->route('login');
-});
+    $plans = \App\Http\Controllers\BillingController::getPlans();
+    return view('welcome', compact('plans'));
+})->name('home');
+
+Route::view('/terms', 'legal.terms')->name('legal.terms');
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [ArticleController::class, 'index'])->name('dashboard');
@@ -18,6 +27,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+
+    Route::post('/sources/parse-now', [SourceController::class, 'parseNow'])->name('sources.parse-now');
+    Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+    });
 
 require __DIR__.'/auth.php';

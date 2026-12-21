@@ -5,21 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'NewsFlow AI') }}</title>
-    <link rel="preconnect" href="https://bunny.net">
-    <link href="https://bunny.net" rel="stylesheet" />
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
 </head>
-<body class="font-['Manrope'] antialiased bg-slate-50 text-slate-900" style="font-family: 'Manrope'">
+<body class="antialiased bg-slate-50 text-slate-900" >
     <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
         
         <!-- Боковое меню (Sidebar) -->
         <aside class="w-64 bg-white border-r border-slate-200 flex-shrink-0 hidden md:flex flex-col justify-between">
             <div>
                 <div class="h-16 flex items-center px-6 border-b border-slate-100">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold mr-3 shadow-sm">
-                        AI
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xs mr-3 shadow-sm">
+                        ИТ
                     </div>
-                    <span class="font-bold text-lg tracking-tight text-slate-800">NewsFlow</span>
+                    <span class="font-bold text-base tracking-tight text-slate-800">{{ config('app.name', 'Ингтех Редакция') }}</span>
+
                 </div>
 
                 <nav class="p-4 space-y-1">
@@ -40,22 +45,55 @@
                         <svg class="w-5 h-5 mr-3 {{ request()->routeIs('prompts.*') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         Стили (Промпты)
                     </a>
+
+                    <a href="{{ route('billing.index') }}" 
+                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('billing.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                            <svg class="w-5 h-5 mr-3 {{ request()->routeIs('billing.*') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                            Тарифы и оплата
+                    </a>
+
                 </nav>
             </div>
 
-            <!-- Блок баланса токенов -->
-            <div class="p-4 m-4 bg-slate-50 rounded-xl border border-slate-200/80">
-                <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
-                    <span>Баланс токенов</span>
-                    <span class="text-indigo-600 font-semibold">Активен</span>
+            @php
+                $user = auth()->user();
+                $isSubActive = $user->hasActiveSubscription();
+                // Считаем процент заполнения полоски относительно лимита тарифа (по умолчанию 200 000)
+                $maxTokens = match($user->plan_name) {
+                    'Медиахолдинг' => 2000000,
+                    'Редакция' => 700000,
+                    default => 200000,
+                };
+                $percent = $isSubActive ? min(100, max(5, round(($user->token_balance / $maxTokens) * 100))) : 0;
+            @endphp
+
+            <a href="{{ route('billing.index') }}" class="block p-4 m-4 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200/80 transition-colors">
+                <div class="flex items-center justify-between text-xs font-medium mb-1">
+                    <span class="text-slate-500">Баланс токенов</span>
+                    @if($isSubActive)
+                        <span class="text-emerald-600 font-semibold">Активен</span>
+                    @else
+                        <span class="text-red-600 font-semibold">Не оплачен</span>
+                    @endif
                 </div>
+
                 <div class="text-lg font-bold text-slate-800">
-                    {{ number_format(auth()->user()->token_balance ?? 0, 0, '.', ' ') }}
+                    {{ number_format($user->token_balance ?? 0, 0, '.', ' ') }}
                 </div>
-                <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2">
-                    <div class="bg-indigo-600 h-1.5 rounded-full" style="width: 75%"></div>
+
+                <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                    <div class="{{ $isSubActive ? 'bg-indigo-600' : 'bg-slate-300' }} h-1.5 rounded-full transition-all duration-300" style="width: {{ $percent }}%"></div>
                 </div>
-            </div>
+
+                <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                    @if($isSubActive)
+                        <span>Тариф: <strong class="text-slate-700">{{ $user->plan_name }}</strong></span>
+                        <span>до {{ $user->subscription_ends_at->format('d.m') }}</span>
+                    @else
+                        <span class="text-indigo-600 font-medium">Пополнить баланс →</span>
+                    @endif
+                </div>
+            </a>
         </aside>
 
         <!-- Основная рабочая область -->
@@ -80,6 +118,28 @@
                 @if(session('success'))
                     <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
                         {{ session('success') }}
+                    </div>
+                @endif
+
+
+                @if(!auth()->user()->hasActiveSubscription())
+                    <div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start space-x-3">
+                            <svg class="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            <div>
+                                <h3 class="text-sm font-semibold text-amber-900">Сервис приостановлен — требуется оплата</h3>
+                                <p class="text-xs text-amber-700 mt-0.5">Автоматический парсинг и генерация новостей отключены. Выберите тарифный план, чтобы запустить работу.</p>
+                            </div>
+                        </div>
+                        <a href="{{ route('billing.index') }}" class="inline-flex items-center justify-center px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shadow-sm">
+                            Выбрать тариф →
+                        </a>
+                    </div>
+                @endif
+
+                @if(session('error'))
+                    <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
+                        {{ session('error') }}
                     </div>
                 @endif
 

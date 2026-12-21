@@ -38,4 +38,9 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
         'url' => env('ANTHROPIC_BASE_URL', 'https://proxyapi.ru'),
     ],
+    'yookassa' => [
+        'shop_id' => env('YOOKASSA_SHOP_ID'),
+        'secret_key' => env('YOOKASSA_SECRET_KEY'),
+    ],
+
 ];
