@@ -239,4 +239,15 @@ class ParseSourcesCommand extends Command
         RewriteArticleJob::dispatch($article);
         $this->line(" -> Отправлено в Claude: {$title}");
     }
+     /**
+     * Вспомогательный метод: гарантирует наличие https:// в ссылке
+     */
+    protected function normalizeUrl(string $url): string
+    {
+        $url = trim($url);
+        if (!preg_match('#^https?://#i', $url)) {
+            return 'https://' . ltrim($url, '/');
+        }
+        return $url;
+    }
 }

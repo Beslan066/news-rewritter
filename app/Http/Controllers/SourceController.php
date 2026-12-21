@@ -23,10 +23,20 @@ class SourceController extends Controller
             'prompt_id' => 'nullable|exists:prompts,id',
         ]);
 
+        $url = trim($validated['url']);
+
+        // Для сайтов и RSS автоматически подставляем https://, если пользователь ввел просто домен
+        if (in_array($validated['type'], ['web', 'rss']) && !preg_match('#^https?://#i', $url)) {
+            $url = 'https://' . ltrim($url, '/');
+        }
+
+        $validated['url'] = $url;
+
         auth()->user()->sources()->create($validated);
 
         return redirect()->route('sources.index')->with('success', 'Источник добавлен!');
     }
+
 
     public function destroy(Source $source)
     {
