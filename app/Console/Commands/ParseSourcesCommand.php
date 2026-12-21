@@ -7,79 +7,236 @@ use App\Models\Article;
 use App\Models\Source;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Exception;
 
 class ParseSourcesCommand extends Command
 {
     protected $signature = 'sources:parse';
-    protected $description = 'Парсинг активных источников и отправка новостей на рерайт';
+    protected $description = 'Универсальный парсер RSS, Telegram-каналов и веб-сайтов';
 
     public function handle(): void
     {
-        // Берем только активные источники пользователей с положительным балансом
         $sources = Source::with('user')
             ->where('is_active', true)
             ->whereHas('user', fn($q) => $q->where('token_balance', '>=', 500)->where('is_active', true))
             ->get();
 
         foreach ($sources as $source) {
-            $this->info("Проверяем источник: {$source->name}");
+            $this->info("Проверяем источник [{$source->type}]: {$source->name}");
 
-            if ($source->type === 'rss') {
-                $this->parseRss($source);
+            try {
+                match ($source->type) {
+                    'rss' => $this->parseRss($source, $source->url),
+                    'telegram' => $this->parseTelegram($source),
+                    'web' => $this->parseWeb($source),
+                    default => $this->warn("Неизвестный тип источника: {$source->type}"),
+                };
+            } catch (Exception $e) {
+                $this->error("Ошибка при парсинге {$source->name}: " . $e->getMessage());
             }
 
             $source->update(['last_parsed_at' => now()]);
         }
 
-        $this->info('Парсинг завершен.');
+        $this->info('Парсинг всех источников завершен.');
     }
 
-    protected function parseRss(Source $source): void
+    /**
+     * 1. Парсинг RSS-лент
+     */
+    protected function parseRss(Source $source, string $rssUrl): void
     {
-        try {
-            $response = Http::timeout(15)->get($source->url);
-            if ($response->failed()) return;
+        $response = Http::withUserAgent('Mozilla/5.0 (compatible; NewsFlowBot/1.0)')
+            ->timeout(15)
+            ->get($rssUrl);
 
-            $xml = simplexml_load_string($response->body(), 'SimpleXMLElement', LIBXML_NOCDATA);
-            if (!$xml || !isset($xml->channel->item)) return;
+        if ($response->failed()) return;
 
-            // Берем только 3 самые свежие новости за один проход, чтобы не сжечь токены за секунду
-            $items = array_slice($xml->xpath('//item'), 0, 3);
+        $xml = @simplexml_load_string($response->body(), 'SimpleXMLElement', LIBXML_NOCDATA);
+        if (!$xml) return;
 
-            foreach ($items as $item) {
-                $title = trim((string) $item->title);
-                $link = trim((string) $item->link);
-                $description = strip_tags(trim((string) $item->description));
+        $items = $xml->xpath('//item') ?: $xml->xpath('//entry');
+        if (empty($items)) return;
 
-                if (empty($title) || empty($link)) continue;
+        // Берем 3 последние новости за проход
+        foreach (array_slice($items, 0, 3) as $item) {
+            $title = trim((string) ($item->title ?? ''));
+            $link = trim((string) ($item->link['href'] ?? $item->link ?? ''));
+            $rawText = (string) ($item->children('content', true)->encoded ?? $item->description ?? $item->summary ?? '');
+            $description = trim(html_entity_decode(strip_tags($rawText)));
 
-                // Защита от дублей: считаем хэш ссылки в рамках этого пользователя
-                $hash = md5($source->user_id . '_' . $link);
-
-                $exists = Article::where('user_id', $source->user_id)
-                    ->where('content_hash', $hash)
-                    ->exists();
-
-                if ($exists) continue;
-
-                // Сохраняем черновик новости
-                $article = Article::create([
-                    'user_id' => $source->user_id,
-                    'source_id' => $source->id,
-                    'original_url' => $link,
-                    'content_hash' => $hash,
-                    'original_title' => $title,
-                    'original_text' => $description ?: $title,
-                    'status' => 'pending',
-                ]);
-
-                // Отправляем в фоновую очередь на рерайт в Claude
-                RewriteArticleJob::dispatch($article);
-                $this->line(" -> Новая статья отправлена в Claude: {$title}");
+            if ($title && $link) {
+                $this->saveAndDispatch($source, $link, $title, $description ?: $title);
             }
-        } catch (Exception $e) {
-            $this->error("Ошибка парсинга {$source->url}: " . $e->getMessage());
         }
+    }
+
+    /**
+     * 2. Парсинг публичных Telegram-каналов через веб-превью t.me/s/
+     */
+    protected function parseTelegram(Source $source): void
+    {
+        // Извлекаем username из ссылки (https://t.me или @serdalo)
+        $clean = preg_replace('#^https?://(t\.me|telegram\.me)/(s/)?#i', '', trim($source->url));
+        $username = trim($clean, '@/ ');
+
+        if (empty($username)) return;
+
+        $url = "https://t.me{$username}";
+        $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+            ->timeout(15)
+            ->get($url);
+
+        if ($response->failed()) return;
+
+        $crawler = new Crawler($response->body());
+        $messages = $crawler->filter('.tgme_widget_message_wrap');
+
+        if ($messages->count() === 0) return;
+
+        // Берем последние 3 поста из ленты канала
+        $nodes = array_slice($messages->each(fn(Crawler $node) => $node), -3);
+
+        foreach ($nodes as $node) {
+            $textNode = $node->filter('.tgme_widget_message_text');
+            $linkNode = $node->filter('a.tgme_widget_message_date');
+
+            if ($textNode->count() === 0 || $linkNode->count() === 0) continue;
+
+            // Превращаем <br> в переносы строк и очищаем HTML
+            $html = preg_replace('/<br\s*\/?>/i', "\n", $textNode->html());
+            $text = trim(html_entity_decode(strip_tags($html)));
+            $link = $linkNode->attr('href');
+
+            // Пропускаем слишком короткие посты (например, просто фото без текста)
+            if (mb_strlen($text) < 40) continue;
+
+            $title = mb_substr(explode("\n", $text)[0], 0, 100);
+            $this->saveAndDispatch($source, $link, $title, $text);
+        }
+    }
+
+    /**
+     * 3. Умный парсинг обычных веб-сайтов
+     */
+    protected function parseWeb(Source $source): void
+    {
+        $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+            ->timeout(15)
+            ->get($source->url);
+
+        if ($response->failed()) return;
+
+        $html = $response->body();
+        $crawler = new Crawler($html, $source->url);
+
+        // Шаг А: Проверяем, есть ли у сайта скрытая RSS-лента в <head>
+        $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
+        if ($rssLink->count() > 0) {
+            $feedUrl = $rssLink->first()->link()->getUri();
+            $this->line(" -> Найдена встроенная RSS-лента: {$feedUrl}");
+            $this->parseRss($source, $feedUrl);
+            return;
+        }
+
+        // Шаг Б: Если RSS нет, собираем ссылки на статьи со страницы
+        $baseHost = parse_url($source->url, PHP_URL_HOST);
+        $articleUrls = [];
+
+        $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, &$articleUrls) {
+            $href = $node->attr('href');
+            $text = trim($node->text());
+
+            // Ищем ссылки с длинным заголовком (похожим на название новости)
+            if (!$href || mb_strlen($text) < 35) return;
+
+            try {
+                $fullUrl = $node->link()->getUri();
+                $linkHost = parse_url($fullUrl, PHP_URL_HOST);
+
+                // Берем только внутренние ссылки того же сайта
+                if ($linkHost === $baseHost && !in_array($fullUrl, $articleUrls)) {
+                    $articleUrls[] = $fullUrl;
+                }
+            } catch (Exception $e) {
+                // Игнорируем некорректные ссылки (javascript:, mailto: и т.д.)
+            }
+        });
+
+        // Заходим в 3 свежие статьи и забираем их текст
+        foreach (array_slice($articleUrls, 0, 3) as $articleUrl) {
+            $this->scrapeSingleArticle($source, $articleUrl);
+        }
+    }
+
+    /**
+     * Извлекает заголовок и основной текст с конкретной страницы новости
+     */
+    protected function scrapeSingleArticle(Source $source, string $url): void
+    {
+        $hash = md5($source->user_id . '_' . $url);
+        if (Article::where('user_id', $source->user_id)->where('content_hash', $hash)->exists()) {
+            return;
+        }
+
+        $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+            ->timeout(15)
+            ->get($url);
+
+        if ($response->failed()) return;
+
+        $crawler = new Crawler($response->body(), $url);
+
+        $title = $crawler->filter('h1')->count() > 0
+            ? trim($crawler->filter('h1')->first()->text())
+            : ($crawler->filter('title')->count() > 0 ? trim($crawler->filter('title')->first()->text()) : '');
+
+        // Собираем абзацы текста внутри article или основного контента
+        $paragraphs = $crawler->filter('article p, .article p, .news-text p, .content p, main p');
+        if ($paragraphs->count() === 0) {
+            $paragraphs = $crawler->filter('p');
+        }
+
+        $textBlocks = [];
+        $paragraphs->each(function (Crawler $p) use (&$textBlocks) {
+            $t = trim($p->text());
+            if (mb_strlen($t) > 40) {
+                $textBlocks[] = $t;
+            }
+        });
+
+        $fullText = implode("\n\n", $textBlocks);
+
+        if ($title && mb_strlen($fullText) > 100) {
+            $this->saveAndDispatch($source, $url, $title, $fullText);
+        }
+    }
+
+    /**
+     * Сохраняет статью и ставит задачу в очередь на рерайт
+     */
+    protected function saveAndDispatch(Source $source, string $url, string $title, string $text): void
+    {
+        $hash = md5($source->user_id . '_' . $url);
+
+        $exists = Article::where('user_id', $source->user_id)
+            ->where('content_hash', $hash)
+            ->exists();
+
+        if ($exists) return;
+
+        $article = Article::create([
+            'user_id' => $source->user_id,
+            'source_id' => $source->id,
+            'original_url' => $url,
+            'content_hash' => $hash,
+            'original_title' => mb_substr($title, 0, 250),
+            'original_text' => $text,
+            'status' => 'pending',
+        ]);
+
+        RewriteArticleJob::dispatch($article);
+        $this->line(" -> Отправлено в Claude: {$title}");
     }
 }

@@ -13,7 +13,9 @@
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "*",
-        "robsontenorio/mary": "*"
+        "robsontenorio/mary": "*",
+        "symfony/css-selector": "^8.2",
+        "symfony/dom-crawler": "^8.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
