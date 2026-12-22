@@ -3,29 +3,40 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Ингтех Редакция') }} — автоматический мониторинг и редактура новостей для СМИ и Telegram</title>
+    <title>{{ config('app.name', 'ЛентаАИ') }} — автоматический мониторинг и ИИ-редактура новостей для СМИ</title>
     
     <!-- SEO мета-теги -->
-    <meta name="description" content="Сервис автоматического сбора новостей из сайтов, RSS-лент и Telegram-каналов с редактурой под ваш стиль. Экономьте до 4 часов работы редакции ежедневно. Разработка ООО «ИНГТЕХ».">
-    <meta name="keywords" content="мониторинг новостей, парсер новостей, рерайт новостей, автоматизация СМИ, контент для телеграм каналов, Ингтех">
+    <meta name="description" content="ЛентаАИ — сервис автоматического сбора новостей из сайтов, RSS-лент и Telegram-каналов с ИИ-редактурой под стиль вашего СМИ. Экономьте до 4 часов работы редакции ежедневно.">
+    <meta name="keywords" content="ЛентаАИ, мониторинг новостей для СМИ, ИИ редактура новостей, парсер новостей, автоматизация редакции, рерайт новостей ИИ, контент для телеграм каналов">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ url('/') }}">
 
-    <!-- OpenGraph для соцсетей и мессенджеров -->
+    <!-- OpenGraph для соцсетей и мессенджеров (Telegram, VK, WhatsApp) -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ config('app.name', 'Ингтех Редакция') }} — мониторинг и редактура новостей">
-    <meta property="og:description" content="Автоматический сбор публикаций из открытых источников и подготовка заметок по вашим редакционным правилам.">
+    <meta property="og:site_name" content="{{ config('app.name', 'ЛентаАИ') }}">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="{{ config('app.name', 'ЛентаАИ') }} — ИИ-мониторинг и редактура новостей для СМИ">
+    <meta property="og:description" content="Автоматический сбор публикаций из открытых источников и подготовка заметок по вашим редакционным правилам с помощью ИИ.">
     <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:image" content="{{ asset('images/og-cover.png') }}">
 
     <!-- Микроразметка Schema.org для поисковых систем -->
     <script type="application/ld+json">
     {
         "@@context": "https://schema.org",
         "@@type": "SoftwareApplication",
-        "name": "{{ config('app.name', 'Ингтех Редакция') }}",
+        "name": "{{ config('app.name', 'ЛентаАИ') }}",
+        "alternateName": "LentaAI",
+        "url": "{{ url('/') }}",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
-        "description": "Программный комплекс для мониторинга новостных источников и автоматизированной подготовки текстов.",
+        "description": "Сервис для мониторинга новостных источников и автоматизированной ИИ-подготовки текстов для СМИ и медиа.",
+        "offers": {
+            "@@type": "AggregateOffer",
+            "lowPrice": "990",
+            "highPrice": "5990",
+            "priceCurrency": "RUB"
+        },
         "provider": {
             "@@type": "Organization",
             "name": "ООО «ИНГТЕХ»",
@@ -34,25 +45,25 @@
     }
     </script>
 
-    <!-- Шрифт Manrope (мягкий современный гротеск) -->
+    <!-- Шрифт Manrope (исправленные ссылки Google Fonts) -->
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com" rel="stylesheet">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif; }
     </style>
 </head>
+
 <body class="antialiased bg-[#F8F9FA] text-slate-800 selection:bg-blue-100 selection:text-blue-900">
 
     <!-- Шапка -->
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <a href="{{ route('home') }}" class="flex items-center space-x-2.5">
-                <span class="w-8 h-8 rounded-xl bg-blue-700 text-white flex items-center justify-center text-base font-bold tracking-wide shadow-sm">
-                    ИТ
-                </span>
-                <span class="font-bold text-base tracking-tight text-slate-900">{{ config('app.name', 'Ингтех Редакция') }}</span>
+                
+                <span class="font-bold text-base tracking-tight text-slate-900">Лента<span class="text-blue-700">АИ</span></span>
             </a>
 
             <nav aria-label="Основная навигация" class="hidden md:flex items-center space-x-7 text-base font-medium text-slate-600">
