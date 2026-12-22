@@ -48,10 +48,7 @@ class SourceController extends Controller
 
     public function parseNow()
     {
-        if (!auth()->user()->hasActiveSubscription()) {
-            return redirect()->route('billing.index')
-                ->with('error', 'Парсинг недоступен: оплатите тариф или пополните баланс токенов.');
-        }
+        
 
         \Illuminate\Support\Facades\Artisan::call('sources:parse');
 
