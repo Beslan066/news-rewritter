@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="yandex-verification" content="0417be147f4f28cf" />
     <title>{{ config('app.name', 'ЛентаАИ') }} — автоматический мониторинг и ИИ-редактура новостей для СМИ</title>
     
     <!-- SEO мета-теги -->
