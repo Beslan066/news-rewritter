@@ -18,6 +18,7 @@ Route::get('/', function () {
 
 Route::view('/terms', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+Route::view('/requisites', 'legal.requisites')->name('legal.requisites');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [ArticleController::class, 'index'])->name('dashboard');

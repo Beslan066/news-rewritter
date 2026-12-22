@@ -68,7 +68,7 @@
             </a>
 
             <nav aria-label="Основная навигация" class="hidden md:flex items-center space-x-7 text-base font-medium text-slate-600">
-                <a href="#audience" class="hover:text-blue-700 transition-colors">Для кого</a>
+                <a href="{{route('legal.requisites')}}" class="hover:text-blue-700 transition-colors">Реквизиты</a>
                 <a href="#benefits" class="hover:text-blue-700 transition-colors">Преимущества</a>
                 <a href="#pricing" class="hover:text-blue-700 transition-colors">Тарифы</a>
                 <a href="#faq" class="hover:text-blue-700 transition-colors">Вопросы</a>
@@ -167,7 +167,6 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <article class="bg-white p-7 rounded-2xl border border-slate-200/80 shadow-sm">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-base mb-4">01</div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">Региональным СМИ и порталам</h3>
                     <p class="text-base text-slate-600 leading-relaxed">
                         Позволяет небольшой редакции оперативно закрывать городскую и республиканскую повестку по официальным сайтам ведомств без раздувания штата ночных дежурных.
@@ -175,7 +174,6 @@
                 </article>
 
                 <article class="bg-white p-7 rounded-2xl border border-slate-200/80 shadow-sm">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-base mb-4">02</div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">Владельцам сетки Telegram-каналов</h3>
                     <p class="text-base text-slate-600 leading-relaxed">
                         Для каждого канала настраивается собственный промпт: один и тот же инфоповод можно автоматически упаковать в деловой стиль для одного паблика и в разговорный — для другого.
@@ -183,7 +181,6 @@
                 </article>
 
                 <article class="bg-white p-7 rounded-2xl border border-slate-200/80 shadow-sm">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-base mb-4">03</div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">Пресс-службам и аналитикам</h3>
                     <p class="text-base text-slate-600 leading-relaxed">
                         Автоматический сбор упоминаний и отраслевых новостей из десятков открытых источников в единую структурированную ленту с сохранением ссылок на оригиналы.
