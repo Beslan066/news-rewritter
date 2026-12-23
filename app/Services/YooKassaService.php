@@ -11,7 +11,7 @@ class YooKassaService
 {
     protected string $shopId;
     protected string $secretKey;
-    protected string $apiUrl = 'https://yookassa.ru';
+    protected string $apiUrl = 'https://api.yookassa.ru/v3/payments';
 
     public function __construct()
     {

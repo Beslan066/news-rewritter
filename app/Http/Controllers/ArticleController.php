@@ -2,17 +2,71 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\RewriteArticleJob;
+use App\Models\Article;
 use Illuminate\Http\Request;
 
 class ArticleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $articles = auth()->user()->articles()
-            ->with('source')
-            ->latest()
-            ->paginate(15);
+        $user = auth()->user();
+        $sources = $user->sources()->get();
 
-        return view('dashboard', compact('articles'));
+        $query = $user->articles()->with('source')->latest();
+
+        if ($request->filled('source_id')) {
+            $query->where('source_id', $request->input('source_id'));
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('rewritten_text', 'like', "%{$search}%")
+                  ->orWhere('original_title', 'like', "%{$search}%");
+            });
+        }
+
+        $articles = $query->paginate(15)->withQueryString();
+
+        return view('dashboard', compact('articles', 'sources'));
+    }
+
+    public function update(Request $request, Article $article)
+    {
+        abort_if($article->user_id !== auth()->id(), 403);
+
+        $validated = $request->validate([
+            'rewritten_text' => 'required|string',
+        ]);
+
+        $article->update([
+            'rewritten_text' => trim($validated['rewritten_text']),
+        ]);
+
+        return back()->with('success', 'Правки сохранены.');
+    }
+
+    public function regenerate(Article $article)
+    {
+        abort_if($article->user_id !== auth()->id(), 403);
+
+        if (!auth()->user()->hasActiveSubscription()) {
+            return redirect()->route('billing.index')
+                ->with('error', 'Недостаточно токенов или не оплачен тариф.');
+        }
+
+        $article->update(['status' => 'pending']);
+        RewriteArticleJob::dispatch($article);
+
+        return back()->with('success', 'Статья отправлена на повторную генерацию.');
+    }
+
+    public function destroy(Article $article)
+    {
+        abort_if($article->user_id !== auth()->id(), 403);
+        $article->delete();
+
+        return back()->with('success', 'Карточка удалена из ленты.');
     }
 }

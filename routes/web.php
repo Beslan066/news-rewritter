@@ -25,6 +25,10 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('sources', SourceController::class)->only(['index', 'store', 'destroy']);
     Route::resource('prompts', PromptController::class)->only(['index', 'store', 'destroy']);
 
+    Route::patch('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+    Route::post('/articles/{article}/regenerate', [ArticleController::class, 'regenerate'])->name('articles.regenerate');
+    Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

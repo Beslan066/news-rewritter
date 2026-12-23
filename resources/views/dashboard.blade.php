@@ -3,75 +3,146 @@
 @section('title', 'Лента готовых новостей')
 
 @section('content')
+<div>
+    <!-- Аккуратная верхняя панель с фильтрами и компактной кнопкой -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4">
+        <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-3 flex-1">
+            <select name="source_id" onchange="this.form.submit()"
+                    class="rounded-lg border-slate-300 text-sm text-slate-700 py-2 pl-3 pr-8 focus:border-blue-600 focus:ring-blue-600">
+                <option value="">Все источники ({{ $sources->count() }})</option>
+                @foreach($sources as $src)
+                    <option value="{{ $src->id }}" {{ request('source_id') == $src->id ? 'selected' : '' }}>
+                        {{ $src->name }}
+                    </option>
+                @endforeach
+            </select>
 
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-    <div>
-        <h2 class="text-sm font-semibold text-slate-800">Мониторинг источников</h2>
-        <p class="text-xs text-slate-500">Автоматическая проверка каждые 2 минуты или запуск вручную по кнопке.</p>
+            <div class="flex items-center gap-2 flex-1 max-w-md">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Поиск по новостям..."
+                       class="w-full rounded-lg border-slate-300 text-sm py-2 px-3 focus:border-blue-600 focus:ring-blue-600">
+                <button type="submit" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition-colors">
+                    Найти
+                </button>
+                @if(request('search') || request('source_id'))
+                    <a href="{{ route('dashboard') }}" class="px-2.5 py-2 text-slate-400 hover:text-slate-700 text-sm" title="Сбросить">✕</a>
+                @endif
+            </div>
+        </form>
+
+        <form action="{{ route('sources.parse-now') }}" method="POST">
+            @csrf
+            <button type="submit"
+                    @if(!auth()->user()->hasActiveSubscription()) disabled @endif
+                    class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-colors shadow-sm {{ auth()->user()->hasActiveSubscription() ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed' }}">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                Запустить парсинг
+            </button>
+        </form>
     </div>
-    <form action="{{ route('sources.parse-now') }}" method="POST">
-        @csrf
-        <button type="submit" 
-                @if(!auth()->user()->hasActiveSubscription()) disabled @endif
-                class="inline-flex items-center px-4 py-2.5 text-xs font-semibold rounded-lg transition-colors shadow-sm {{ auth()->user()->hasActiveSubscription() ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed' }}">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-            Запустить парсинг сейчас
-        </button>
-    </form>
-</div>
 
-<div class="space-y-4">
+    <!-- Карточки новостей (раздельные, с воздухом и четкой структурой) -->
     @forelse($articles as $article)
-        <div x-data="{ showOriginal: false, copied: false }" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 transition-all hover:border-slate-300">
+        @php
+            // Отделяем первую строку (заголовок) от основного текста для красивого отображения
+            $lines = explode("\n", trim((string) $article->rewritten_text), 2);
+            $generatedTitle = trim($lines[0] ?? '');
+            $generatedBody = trim($lines[1] ?? '');
+        @endphp
+
+        <div x-data="{ showOriginal: false, editing: false, copied: false }" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-6">
+            
             <!-- Шапка карточки -->
-            <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
-                <div class="flex items-center space-x-2">
-                    <span class="font-semibold text-indigo-600">{{ $article->source->name ?? 'Источник' }}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold text-blue-600">{{ $article->source->name ?? 'Источник' }}</span>
                     <span>•</span>
-                    <span>{{ $article->created_at->diffForHumans() }}</span>
+                    <span>{{ $article->created_at->format('d.m.Y H:i') }}</span>
                     <span>•</span>
-                    <span class="text-slate-400">Токенов: {{ $article->tokens_used }}</span>
+                    <span>Токенов: {{ $article->tokens_used }}</span>
+                    @if($article->status === 'completed')
+                        <span>•</span>
+                        <span>{{ mb_strlen($article->rewritten_text) }} симв.</span>
+                    @endif
                 </div>
-                
-                <div class="flex items-center space-x-3">
-                    <a href="{{ $article->original_url }}" target="_blank" class="hover:text-indigo-600 transition-colors">Оригинал ↗</a>
-                    <button @click="showOriginal = !showOriginal" class="text-slate-600 hover:text-slate-900 font-medium">
+
+                <div class="flex items-center gap-4">
+                    <a href="{{ $article->original_url }}" target="_blank" class="hover:text-blue-600 transition-colors">Оригинал ↗</a>
+                    <button type="button" x-on:click="showOriginal = !showOriginal" class="text-slate-600 hover:text-slate-900 font-medium">
                         <span x-text="showOriginal ? 'Скрыть исходник' : 'Сравнить с исходником'"></span>
                     </button>
                 </div>
             </div>
 
-            <!-- Готовый текст рерайта -->
+            <!-- Текст новости -->
             @if($article->status === 'completed')
-                <div class="text-slate-800 text-sm leading-relaxed whitespace-pre-line mb-4" id="article-text-{{ $article->id }}">{{ $article->rewritten_text }}</div>
+                <div x-show="!editing" class="mb-5" id="article-text-{{ $article->id }}">
+                    @if($generatedBody)
+                        <h3 class="text-base font-bold text-slate-900 mb-2.5 leading-snug">{{ $generatedTitle }}</h3>
+                        <div class="text-slate-700 text-sm leading-relaxed whitespace-pre-line">{{ $generatedBody }}</div>
+                    @else
+                        <div class="text-slate-800 text-sm leading-relaxed whitespace-pre-line">{{ $article->rewritten_text }}</div>
+                    @endif
+                </div>
+
+                <!-- Форма быстрого редактирования -->
+                <form x-show="editing" x-cloak action="{{ route('articles.update', $article) }}" method="POST" class="mb-5">
+                    @csrf
+                    @method('PATCH')
+                    <textarea name="rewritten_text" rows="7"
+                              class="w-full rounded-lg border-slate-300 text-sm text-slate-800 leading-relaxed focus:border-blue-600 focus:ring-blue-600 mb-3">{{ $article->rewritten_text }}</textarea>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" x-on:click="editing = false" class="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800">Отмена</button>
+                        <button type="submit" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg">Сохранить</button>
+                    </div>
+                </form>
             @elseif($article->status === 'pending')
-                <div class="text-sm text-amber-600 bg-amber-50 px-3 py-2 rounded-lg inline-block mb-4">Нейросеть переписывает текст...</div>
+                <div class="text-sm text-amber-700 bg-amber-50 px-3.5 py-2 rounded-lg inline-block mb-4">Нейросеть переписывает текст...</div>
             @else
-                <div class="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg inline-block mb-4">Ошибка генерации</div>
+                <div class="text-sm text-red-700 bg-red-50 px-3.5 py-2 rounded-lg inline-block mb-4">Ошибка генерации</div>
             @endif
 
-            <!-- Блок сравнения с оригиналом (скрыт по умолчанию) -->
-            <div x-show="showOriginal" x-cloak class="mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200/80 text-xs text-slate-600">
-                <div class="font-semibold text-slate-700 mb-1">{{ $article->original_title }}</div>
-                <div class="whitespace-pre-line">{{ $article->original_text }}</div>
+            <!-- Исходный текст (под спойлером) -->
+            <div x-show="showOriginal" x-cloak class="mb-5 p-4 bg-slate-50 rounded-lg border border-slate-200/80 text-xs text-slate-600">
+                <div class="font-semibold text-slate-800 mb-1.5">{{ $article->original_title }}</div>
+                <div class="whitespace-pre-line leading-relaxed">{{ $article->original_text }}</div>
             </div>
 
-            <!-- Кнопки действий -->
-            @if($article->status === 'completed')
-                <div class="flex items-center justify-end pt-3 border-t border-slate-100">
-                    <button @click="navigator.clipboard.writeText(document.getElementById('article-text-{{ $article->id }}').innerText); copied = true; setTimeout(() => copied = false, 2000)"
-                            class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                            :class="copied ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-900 text-white hover:bg-slate-800'">
+            <!-- Нижняя панель кнопок -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                <div class="flex items-center gap-4 text-xs">
+                    @if($article->status === 'completed')
+                        <button type="button" x-on:click="editing = !editing" class="text-slate-500 hover:text-slate-900 font-medium transition-colors">
+                            <span x-text="editing ? 'Закрыть редактор' : 'Редактировать'"></span>
+                        </button>
+                    @endif
+
+                    <form action="{{ route('articles.regenerate', $article) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="text-slate-500 hover:text-blue-600 font-medium transition-colors">Перегенерировать</button>
+                    </form>
+
+                    <form action="{{ route('articles.destroy', $article) }}" method="POST" onsubmit="return confirm('Удалить новость?');" class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-slate-400 hover:text-red-600 transition-colors">Удалить</button>
+                    </form>
+                </div>
+
+                @if($article->status === 'completed')
+                    <button type="button"
+                            x-on:click="navigator.clipboard.writeText(document.getElementById('article-text-{{ $article->id }}').innerText); copied = true; setTimeout(() => copied = false, 2000)"
+                            class="inline-flex items-center px-4 py-2 rounded-lg text-xs font-medium transition-colors"
+                            :class="copied ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'">
                         <span x-text="copied ? '✓ Скопировано' : 'Копировать пост'"></span>
                     </button>
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
     @empty
         <div class="bg-white rounded-xl border border-slate-200 border-dashed p-12 text-center">
             <h3 class="text-sm font-semibold text-slate-800 mb-1">Лента пока пуста</h3>
-            <p class="text-sm text-slate-500 mb-4">Добавьте источники новостей и запустите парсер, чтобы здесь появились готовые рерайты.</p>
-            <a href="{{ route('sources.index') }}" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+            <p class="text-sm text-slate-500 mb-4">Добавьте источники или нажмите кнопку «Запустить парсинг» сверху.</p>
+            <a href="{{ route('sources.index') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
                 Перейти к источникам
             </a>
         </div>

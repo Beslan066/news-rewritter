@@ -141,31 +141,30 @@ class ParseSourcesCommand extends Command
 
         $crawler = new Crawler($response->body());
 
-        // Шаг А: Ищем скрытую RSS-ленту в <head>
+        // 1. Проверяем скрытую RSS-ленту (в RSS новости всегда отсортированы строго по времени)
         $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
         if ($rssLink->count() > 0) {
             $href = $rssLink->first()->attr('href');
             if ($href) {
                 $feedUrl = $this->resolveUrl($href, $baseOrigin);
-                $this->line(" -> Найдена встроенная RSS-лента: {$feedUrl}");
                 $this->parseRss($source, $feedUrl);
                 return;
             }
         }
 
-        // Шаг Б: Собираем внутренние ссылки на статьи со страницы
+        // 2. Собираем все ссылки на статьи со всей страницы (и из боковых лент, и из центра)
         $articleUrls = [];
 
         $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, $baseOrigin, &$articleUrls) {
             $href = trim((string) $node->attr('href'));
-            $text = trim($node->text());
+            $text = trim(preg_replace('/\s+/u', ' ', $node->text()));
 
-            // Пропускаем якоря, пустые ссылки, телефоны, почту и короткие пункты меню
             if (empty($href) || str_starts_with($href, '#') || str_starts_with($href, 'javascript:') || str_starts_with($href, 'mailto:') || str_starts_with($href, 'tel:')) {
                 return;
             }
 
-            if (mb_strlen($text) < 35) return;
+            // Отсекаем пункты меню, рубрики и кнопки (у заголовка новости обычно >= 25 символов)
+            if (mb_strlen($text) < 25) return;
 
             $fullUrl = $this->resolveUrl($href, $baseOrigin);
             $linkHost = parse_url($fullUrl, PHP_URL_HOST);
@@ -175,11 +174,29 @@ class ParseSourcesCommand extends Command
             }
         });
 
-        $this->line(" -> Найдено потенциальных статей: " . count($articleUrls));
+        // 3. Отбираем только те ссылки, которых ЕЩЕ НЕТ в нашей базе для этого пользователя
+        $newUrls = [];
+        foreach ($articleUrls as $url) {
+            $hash = md5($source->user_id . '_' . $url);
+            $exists = Article::where('user_id', $source->user_id)
+                ->where('content_hash', $hash)
+                ->exists();
 
-        // Заходим в 3 свежие статьи и забираем их текст
-        foreach (array_slice($articleUrls, 0, 3) as $articleUrl) {
-            $this->scrapeSingleArticle($source, $articleUrl);
+            if (!$exists) {
+                $newUrls[] = $url;
+            }
+        }
+
+        $this->line(" -> Новых ссылок на странице: " . count($newUrls));
+
+        // 4. Заходим в новые ссылки и проверяем дату публикации (берем до 5 свежих за один цикл)
+        $collected = 0;
+        foreach ($newUrls as $articleUrl) {
+            if ($collected >= 5) break;
+
+            if ($this->scrapeSingleArticle($source, $articleUrl)) {
+                $collected++;
+            }
         }
     }
 
@@ -200,27 +217,42 @@ class ParseSourcesCommand extends Command
     /**
      * Извлекает заголовок и основной текст с конкретной страницы новости
      */
-    protected function scrapeSingleArticle(Source $source, string $url): void
+    protected function scrapeSingleArticle(Source $source, string $url): bool
     {
-        $hash = md5($source->user_id . '_' . $url);
-        if (Article::where('user_id', $source->user_id)->where('content_hash', $hash)->exists()) {
-            return;
-        }
-
         $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
             ->timeout(15)
             ->get($url);
 
-        if ($response->failed()) return;
+        if ($response->failed()) return false;
 
-        $crawler = new Crawler($response->body(), $url);
+        $crawler = new Crawler($response->body());
+
+        // Проверяем дату публикации из стандартных мета-тегов или тега <time>
+        $pubDateStr = null;
+        $metaDate = $crawler->filter('meta[property="article:published_time"], meta[name="pubdate"], meta[itemprop="datePublished"]');
+        if ($metaDate->count() > 0) {
+            $pubDateStr = $metaDate->first()->attr('content');
+        } elseif ($crawler->filter('time[datetime]')->count() > 0) {
+            $pubDateStr = $crawler->filter('time[datetime]')->first()->attr('datetime');
+        }
+
+        // Если сайт отдал дату публикации и статье больше 36 часов — пропускаем старый архив
+        if ($pubDateStr) {
+            try {
+                $pubDate = \Carbon\Carbon::parse($pubDateStr);
+                if ($pubDate->lt(now()->subHours(36))) {
+                    return false;
+                }
+            } catch (Exception $e) {
+                // Если формат даты нестандартный, продолжаем сбор
+            }
+        }
 
         $title = $crawler->filter('h1')->count() > 0
             ? trim($crawler->filter('h1')->first()->text())
             : ($crawler->filter('title')->count() > 0 ? trim($crawler->filter('title')->first()->text()) : '');
 
-        // Собираем абзацы текста внутри article или основного контента
-        $paragraphs = $crawler->filter('article p, .article p, .news-text p, .content p, main p');
+        $paragraphs = $crawler->filter('article p, .article p, .news-text p, .content p, .detail-text p, main p');
         if ($paragraphs->count() === 0) {
             $paragraphs = $crawler->filter('p');
         }
@@ -228,16 +260,26 @@ class ParseSourcesCommand extends Command
         $textBlocks = [];
         $paragraphs->each(function (Crawler $p) use (&$textBlocks) {
             $t = trim($p->text());
-            if (mb_strlen($t) > 40) {
+            if (mb_strlen($t) > 35) {
                 $textBlocks[] = $t;
             }
         });
 
         $fullText = implode("\n\n", $textBlocks);
 
+        if (mb_strlen($fullText) < 120) {
+            $container = $crawler->filter('article, .news-text, .article-body, .detail-text, main');
+            if ($container->count() > 0) {
+                $fullText = trim(preg_replace('/\s+/u', ' ', $container->first()->text()));
+            }
+        }
+
         if ($title && mb_strlen($fullText) > 100) {
             $this->saveAndDispatch($source, $url, $title, $fullText);
+            return true;
         }
+
+        return false;
     }
 
     /**

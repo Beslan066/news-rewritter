@@ -35,7 +35,7 @@ class RewriteArticleJob implements ShouldQueue
 
         // 2. Берем стиль пользователя или ставим стандартный
         $promptText = $source->prompt->system_prompt ?? 'Перепиши новость кратко, четко и без воды для новостного канала.';
-        $model = $source->prompt->model ?? 'claude-haiku-4-5-20251001';
+        $model = $source->prompt->model ?? 'claude-haiku-5-5';
 
         try {
             $fullText = $this->article->original_title . "\n\n" . $this->article->original_text;

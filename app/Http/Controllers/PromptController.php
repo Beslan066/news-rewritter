@@ -18,7 +18,7 @@ class PromptController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'system_prompt' => 'required|string',
-            'model' => 'required|string|in:claude-haiku-4-5-20251001,claude-sonnet-4-5-20250929',
+            'model' => 'required|string|in:claude-haiku-5-5,claude-sonnet-5-6',
         ]);
 
         auth()->user()->prompts()->create($validated);

@@ -20,8 +20,8 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Модель нейросети</label>
                     <select name="model" class="w-full rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                        <option value="claude-haiku-4-5-20251001">Claude Haiku (Быстрая и экономичная)</option>
-                        <option value="claude-sonnet-4-5-20250929">Claude Sonnet (Сложный художественный стиль)</option>
+                        <option value="claude-haiku-5-5">Claude Haiku (Быстрая и экономичная)</option>
+                        <option value="claude-sonnet-5-6">Claude Sonnet (Сложный художественный стиль)</option>
                     </select>
                 </div>
 
