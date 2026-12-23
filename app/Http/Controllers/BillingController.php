@@ -15,32 +15,41 @@ class BillingController extends Controller
         return [
             'start' => [
                 'name' => 'Старт',
-                'price' => 1,
+                'price' => 990,
                 'tokens' => 200000,
-                'approx_news' => '200 новостей',
+                'approx_news' => '~200 новостей / мес',
                 'desc' => 'Для личных блогов и небольших Telegram-каналов.',
             ],
             'editorial' => [
                 'name' => 'Редакция',
-                'price' => 2,
+                'price' => 2490,
                 'tokens' => 700000,
-                'approx_news' => '700 новостей',
+                'approx_news' => '~700 новостей / мес',
                 'desc' => 'Оптимально для региональных СМИ и сетки каналов.',
                 'popular' => true,
             ],
             'media' => [
                 'name' => 'Медиахолдинг',
-                'price' => 59390,
+                'price' => 5990,
                 'tokens' => 2000000,
-                'approx_news' => '2 000 новостей',
-                'desc' => 'Максимальный объем и работа со сложными моделями Claude.',
+                'approx_news' => '~2 000 новостей / мес',
+                'desc' => 'Максимальный объем и работа со сложными моделями.',
             ],
+        ];
+    }
+
+    public static function getPeriods(): array
+    {
+        return [
+            1  => ['label' => '1 месяц',    'discount' => 0,  'badge' => null],
+            3  => ['label' => '3 месяца',   'discount' => 10, 'badge' => '-10%'],
+            6  => ['label' => '6 месяцев',  'discount' => 15, 'badge' => '-15%'],
+            12 => ['label' => '12 месяцев', 'discount' => 20, 'badge' => '-20%'],
         ];
     }
 
     public function index(Request $request, YooKassaService $yooKassa)
     {
-        // Если пользователь вернулся с оплаты ЮKassa — дополнительно проверяем статус платежа
         if ($request->filled('check_payment') && $yooKassa->isConfigured()) {
             $payment = Payment::where('id', $request->input('check_payment'))
                 ->where('user_id', auth()->id())
@@ -48,8 +57,7 @@ class BillingController extends Controller
                 ->first();
 
             if ($payment && $payment->external_id) {
-                $remoteStatus = $yooKassa->getPaymentStatus($payment->external_id);
-                if ($remoteStatus === 'succeeded') {
+                if ($yooKassa->getPaymentStatus($payment->external_id) === 'succeeded') {
                     $this->activateSubscription($payment);
                     return redirect()->route('dashboard')
                         ->with('success', 'Оплата прошла успешно! Тариф активирован, токены зачислены на баланс.');
@@ -58,48 +66,55 @@ class BillingController extends Controller
         }
 
         $plans = self::getPlans();
+        $periods = self::getPeriods();
         $payments = Payment::where('user_id', auth()->id())->latest()->take(10)->get();
 
-        return view('billing.index', compact('plans', 'payments'));
+        return view('billing.index', compact('plans', 'periods', 'payments'));
     }
 
     public function checkout(Request $request, YooKassaService $yooKassa)
     {
         $plans = self::getPlans();
-        $planCode = $request->input('plan');
+        $periods = self::getPeriods();
 
-        abort_unless(isset($plans[$planCode]), 404);
+        $planCode = $request->input('plan');
+        $months = (int) $request->input('months', 1);
+
+        abort_unless(isset($plans[$planCode]) && isset($periods[$months]), 404);
+
         $plan = $plans[$planCode];
+        $discount = $periods[$months]['discount'];
+
+        // Считаем итоговую сумму со скидкой и суммарный пакет токенов за весь период
+        $totalAmount = (int) round(($plan['price'] * $months) * (1 - $discount / 100));
+        $totalTokens = (int) ($plan['tokens'] * $months);
 
         $payment = Payment::create([
             'user_id' => auth()->id(),
             'plan_code' => $planCode,
-            'amount' => $plan['price'],
-            'tokens_amount' => $plan['tokens'],
+            'months' => $months,
+            'amount' => $totalAmount,
+            'tokens_amount' => $totalTokens,
             'status' => 'pending',
         ]);
 
-        // Если ключи ЮKassa еще не вписаны в .env — работаем в тестовом режиме
         if (!$yooKassa->isConfigured()) {
             $this->activateSubscription($payment);
             return redirect()->route('dashboard')
-                ->with('success', "Демо-режим: тариф «{$plan['name']}» активирован. Для приема реальных платежей укажите YOOKASSA_SHOP_ID и YOOKASSA_SECRET_KEY в .env.");
+                ->with('success', "Демо-режим: тариф «{$plan['name']}» на {$months} мес. активирован.");
         }
 
         try {
-            $confirmationUrl = $yooKassa->createPayment($payment, $plan['name']);
+            $confirmationUrl = $yooKassa->createPayment($payment, "{$plan['name']} ({$months} мес.)");
             return redirect()->away($confirmationUrl);
         } catch (Exception $e) {
             Log::error($e->getMessage());
             $payment->update(['status' => 'canceled']);
             return redirect()->route('billing.index')
-                ->with('error', 'Не удалось создать платеж в ЮKassa. Проверьте настройки магазина или попробуйте позже.');
+                ->with('error', 'Не удалось создать платеж в ЮKassa. Попробуйте позже.');
         }
     }
 
-    /**
-     * Webhook от ЮKassa (укажите в личном кабинете ЮKassa: https://ваш-домен/webhooks/yookassa)
-     */
     public function webhook(Request $request, YooKassaService $yooKassa)
     {
         $event = $request->input('event');
@@ -109,7 +124,6 @@ class BillingController extends Controller
             return response()->json(['status' => 'ignored']);
         }
 
-        // Перепроверяем статус напрямую через API ЮKassa для защиты от поддельных запросов
         if ($yooKassa->getPaymentStatus($object['id']) !== 'succeeded') {
             return response()->json(['status' => 'unverified'], 400);
         }
@@ -131,18 +145,18 @@ class BillingController extends Controller
         $plans = self::getPlans();
         $plan = $plans[$payment->plan_code];
         $user = $payment->user;
+        $months = max(1, (int) ($payment->months ?? 1));
 
         $payment->update(['status' => 'paid']);
 
-        // Если подписка еще активна — продлеваем от текущей даты окончания, иначе от сегодня
         $baseDate = ($user->subscription_ends_at && $user->subscription_ends_at->isFuture())
             ? $user->subscription_ends_at
             : now();
 
         $user->update([
             'plan_name' => $plan['name'],
-            'token_balance' => $user->token_balance + $plan['tokens'],
-            'subscription_ends_at' => $baseDate->addDays(30),
+            'token_balance' => $user->token_balance + $payment->tokens_amount,
+            'subscription_ends_at' => $baseDate->addDays(30 * $months),
             'is_active' => true,
         ]);
     }
