@@ -5,6 +5,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromptController;
 use App\Http\Controllers\SourceController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\AdminController;
+
 
 use Illuminate\Support\Facades\Route;
 
@@ -37,5 +39,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
     Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
     });
+
+
+
+    Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/stats', [AdminController::class, 'liveStats'])->name('stats');
+        Route::get('/users', [AdminController::class, 'users'])->name('users');
+        Route::post('/users/{user}/grant', [AdminController::class, 'grantPlan'])->name('users.grant');
+        Route::patch('/users/{user}/discount', [AdminController::class, 'updateDiscount'])->name('users.discount');
+        Route::post('/users/{user}/toggle', [AdminController::class, 'toggleActive'])->name('users.toggle');
+    });
+
 
 require __DIR__.'/auth.php';

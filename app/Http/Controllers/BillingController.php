@@ -85,8 +85,14 @@ class BillingController extends Controller
         $plan = $plans[$planCode];
         $discount = $periods[$months]['discount'];
 
+        // Внутри checkout() в app/Http/Controllers/BillingController.php:
+        $periodDiscount = $periods[$months]['discount'];
+        $personalDiscount = (int) (auth()->user()->personal_discount ?? 0);
+        // Берем максимальную из двух скидок (либо суммируем с потолком 90% — здесь берем максимальную):
+        $finalDiscount = max($periodDiscount, $personalDiscount);
+
         // Считаем итоговую сумму со скидкой и суммарный пакет токенов за весь период
-        $totalAmount = (int) round(($plan['price'] * $months) * (1 - $discount / 100));
+        $totalAmount = (int) round(($plan['price'] * $months) * (1 - $finalDiscount / 100));
         $totalTokens = (int) ($plan['tokens'] * $months);
 
         $payment = Payment::create([

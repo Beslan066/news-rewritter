@@ -21,6 +21,8 @@ class User extends Authenticatable
         'is_active',
         'plan_name',
         'subscription_ends_at',
+        'is_admin',
+        'personal_discount'
     ];
 
     protected $hidden = [
@@ -35,6 +37,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'subscription_ends_at' => 'datetime',
+            'is_admin' => 'boolean'
         ];
     }
 
