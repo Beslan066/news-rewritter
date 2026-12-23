@@ -13,7 +13,10 @@ class ArticleController extends Controller
         $user = auth()->user();
         $sources = $user->sources()->get();
 
-        $query = $user->articles()->with('source')->latest();
+        $query = $user->articles()
+            ->with('source')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
         if ($request->filled('source_id')) {
             $query->where('source_id', $request->input('source_id'));
