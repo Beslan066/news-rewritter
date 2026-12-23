@@ -26,7 +26,7 @@ class AdminController extends Controller
         return response()->json($this->collectStats());
     }
 
-    protected function collectStats(): array
+        protected function collectStats(): array
     {
         $activeSubsCount = User::where('is_active', true)
             ->where('token_balance', '>=', 500)
@@ -36,10 +36,33 @@ class AdminController extends Controller
 
         $totalUsers = User::count();
 
+        // Собираем данные для графика выручки за последние 7 дней
+        $chart7d = [];
+        $maxDayRevenue = 1;
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $sum = (int) Payment::where('status', 'paid')->whereDate('created_at', $date->toDateString())->sum('amount');
+            if ($sum > $maxDayRevenue) {
+                $maxDayRevenue = $sum;
+            }
+            $chart7d[] = [
+                'day' => $date->translatedFormat('d M'),
+                'amount' => $sum,
+            ];
+        }
+
+        // Вычисляем высоту столбцов в % (минимум 8%, чтобы нулевые дни были видны)
+        foreach ($chart7d as &$item) {
+            $item['percent'] = $item['amount'] > 0
+                ? max(12, (int) round(($item['amount'] / $maxDayRevenue) * 100))
+                : 8;
+        }
+
         return [
             'total_users' => $totalUsers,
             'active_subs' => $activeSubsCount,
             'unpaid_users' => max(0, $totalUsers - $activeSubsCount),
+            'conversion_rate' => $totalUsers > 0 ? round(($activeSubsCount / $totalUsers) * 100) : 0,
             'revenue_today' => (int) Payment::where('status', 'paid')->whereDate('created_at', today())->sum('amount'),
             'revenue_month' => (int) Payment::where('status', 'paid')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('amount'),
             'revenue_total' => (int) Payment::where('status', 'paid')->sum('amount'),
@@ -49,33 +72,35 @@ class AdminController extends Controller
             'articles_rewritten' => Article::where('status', 'completed')->count(),
             'sources_total' => Source::count(),
             'updated_at' => now()->format('H:i:s'),
+            'chart_7d' => $chart7d,
             'recent_payments' => Payment::with('user')
                 ->where('status', 'paid')
                 ->latest()
-                ->take(6)
+                ->take(5)
                 ->get()
                 ->map(fn($p) => [
                     'id' => $p->id,
                     'user_name' => $p->user->name ?? 'Удален',
-                    'user_email' => $p->user->email ?? '',
                     'plan_code' => $p->plan_code,
                     'months' => $p->months ?? 1,
                     'amount' => number_format($p->amount, 0, '.', ' '),
-                    'time' => $p->created_at->format('d.m H:i'),
+                    'time' => $p->created_at->format('H:i'),
                 ]),
             'recent_users' => User::latest()
-                ->take(6)
+                ->take(5)
                 ->get()
                 ->map(fn($u) => [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
-                    'plan' => $u->hasActiveSubscription() ? ($u->plan_name ?? 'Активен') : 'Не оплачен',
+                    'plan' => $u->hasActiveSubscription() ? ($u->plan_name ?? 'Активен') : 'Без тарифа',
                     'is_active_sub' => $u->hasActiveSubscription(),
                     'time' => $u->created_at->format('d.m H:i'),
                 ]),
         ];
     }
+
+
 
     public function users(Request $request)
     {
