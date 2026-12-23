@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\RewriteArticleJob;
 use App\Models\Article;
 use App\Models\Source;
 use Illuminate\Console\Command;
@@ -13,7 +12,7 @@ use Exception;
 class ParseSourcesCommand extends Command
 {
     protected $signature = 'sources:parse';
-    protected $description = 'Универсальный парсер RSS, Telegram-каналов и веб-сайтов';
+    protected $description = 'Универсальный парсер RSS, Telegram-каналов и веб-сайтов (без автотраты токенов)';
 
     public function handle(): void
     {
@@ -21,19 +20,17 @@ class ParseSourcesCommand extends Command
             ->where('is_active', true)
             ->whereHas('user', function ($q) {
                 $q->where('is_active', true)
-                ->where('token_balance', '>=', 500)
-                ->whereNotNull('subscription_ends_at')
-                ->where('subscription_ends_at', '>', now());
+                  ->whereNotNull('subscription_ends_at')
+                  ->where('subscription_ends_at', '>', now());
             })
             ->get();
-
 
         foreach ($sources as $source) {
             $this->info("Проверяем источник [{$source->type}]: {$source->name}");
 
             try {
                 match ($source->type) {
-                    'rss' => $this->parseRss($source, $source->url),
+                    'rss' => $this->parseRss($source, $this->normalizeUrl($source->url)),
                     'telegram' => $this->parseTelegram($source),
                     'web' => $this->parseWeb($source),
                     default => $this->warn("Неизвестный тип источника: {$source->type}"),
@@ -48,12 +45,9 @@ class ParseSourcesCommand extends Command
         $this->info('Парсинг всех источников завершен.');
     }
 
-    /**
-     * 1. Парсинг RSS-лент
-     */
     protected function parseRss(Source $source, string $rssUrl): void
     {
-        $response = Http::withUserAgent('Mozilla/5.0 (compatible; NewsFlowBot/1.0)')
+        $response = Http::withUserAgent('Mozilla/5.0 (compatible; NewsBot/1.0)')
             ->timeout(15)
             ->get($rssUrl);
 
@@ -65,31 +59,27 @@ class ParseSourcesCommand extends Command
         $items = $xml->xpath('//item') ?: $xml->xpath('//entry');
         if (empty($items)) return;
 
-        // Берем 3 последние новости за проход
-        foreach (array_slice($items, 0, 3) as $item) {
+        foreach (array_slice($items, 0, 5) as $item) {
             $title = trim((string) ($item->title ?? ''));
             $link = trim((string) ($item->link['href'] ?? $item->link ?? ''));
             $rawText = (string) ($item->children('content', true)->encoded ?? $item->description ?? $item->summary ?? '');
             $description = trim(html_entity_decode(strip_tags($rawText)));
 
             if ($title && $link) {
-                $this->saveAndDispatch($source, $link, $title, $description ?: $title);
+                $this->saveDraft($source, $link, $title, $description ?: $title);
             }
         }
     }
 
-    /**
-     * 2. Парсинг публичных Telegram-каналов через веб-превью t.me/s/
-     */
     protected function parseTelegram(Source $source): void
     {
-        // Извлекаем username из ссылки (https://t.me или @serdalo)
         $clean = preg_replace('#^https?://(t\.me|telegram\.me)/(s/)?#i', '', trim($source->url));
         $username = trim($clean, '@/ ');
 
         if (empty($username)) return;
 
-        $url = "https://t.me{$username}";
+        // Обязательно используем префикс /s/ для чтения публичной веб-ленты
+        $url = "https://" . "t.me/s/{$username}";
         $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
             ->timeout(15)
             ->get($url);
@@ -101,8 +91,7 @@ class ParseSourcesCommand extends Command
 
         if ($messages->count() === 0) return;
 
-        // Берем последние 3 поста из ленты канала
-        $nodes = array_slice($messages->each(fn(Crawler $node) => $node), -3);
+        $nodes = array_slice($messages->each(fn(Crawler $node) => $node), -5);
 
         foreach ($nodes as $node) {
             $textNode = $node->filter('.tgme_widget_message_text');
@@ -110,22 +99,17 @@ class ParseSourcesCommand extends Command
 
             if ($textNode->count() === 0 || $linkNode->count() === 0) continue;
 
-            // Превращаем <br> в переносы строк и очищаем HTML
             $html = preg_replace('/<br\s*\/?>/i', "\n", $textNode->html());
             $text = trim(html_entity_decode(strip_tags($html)));
             $link = $linkNode->attr('href');
 
-            // Пропускаем слишком короткие посты (например, просто фото без текста)
             if (mb_strlen($text) < 40) continue;
 
-            $title = mb_substr(explode("\n", $text)[0], 0, 100);
-            $this->saveAndDispatch($source, $link, $title, $text);
+            $title = mb_substr(explode("\n", $text)[0], 0, 120);
+            $this->saveDraft($source, $link, $title, $text);
         }
     }
 
-    /**
-     * 3. Умный парсинг обычных веб-сайтов
-     */
     protected function parseWeb(Source $source): void
     {
         $pageUrl = $this->normalizeUrl($source->url);
@@ -141,7 +125,6 @@ class ParseSourcesCommand extends Command
 
         $crawler = new Crawler($response->body());
 
-        // 1. Проверяем скрытую RSS-ленту (в RSS новости всегда отсортированы строго по времени)
         $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
         if ($rssLink->count() > 0) {
             $href = $rssLink->first()->attr('href');
@@ -152,7 +135,6 @@ class ParseSourcesCommand extends Command
             }
         }
 
-        // 2. Собираем все ссылки на статьи со всей страницы (и из боковых лент, и из центра)
         $articleUrls = [];
 
         $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, $baseOrigin, &$articleUrls) {
@@ -163,7 +145,6 @@ class ParseSourcesCommand extends Command
                 return;
             }
 
-            // Отсекаем пункты меню, рубрики и кнопки (у заголовка новости обычно >= 25 символов)
             if (mb_strlen($text) < 25) return;
 
             $fullUrl = $this->resolveUrl($href, $baseOrigin);
@@ -174,7 +155,6 @@ class ParseSourcesCommand extends Command
             }
         });
 
-        // 3. Отбираем только те ссылки, которых ЕЩЕ НЕТ в нашей базе для этого пользователя
         $newUrls = [];
         foreach ($articleUrls as $url) {
             $hash = md5($source->user_id . '_' . $url);
@@ -189,7 +169,6 @@ class ParseSourcesCommand extends Command
 
         $this->line(" -> Новых ссылок на странице: " . count($newUrls));
 
-        // 4. Заходим в новые ссылки и проверяем дату публикации (берем до 5 свежих за один цикл)
         $collected = 0;
         foreach ($newUrls as $articleUrl) {
             if ($collected >= 5) break;
@@ -200,23 +179,6 @@ class ParseSourcesCommand extends Command
         }
     }
 
-    /**
-     * Безопасная склейка относительного пути и домена
-     */
-    protected function resolveUrl(string $href, string $baseOrigin): string
-    {
-        if (preg_match('#^https?://#i', $href)) {
-            return $href;
-        }
-        if (str_starts_with($href, '//')) {
-            return 'https:' . $href;
-        }
-        return rtrim($baseOrigin, '/') . '/' . ltrim($href, '/');
-    }
-
-    /**
-     * Извлекает заголовок и основной текст с конкретной страницы новости
-     */
     protected function scrapeSingleArticle(Source $source, string $url): bool
     {
         $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
@@ -227,7 +189,6 @@ class ParseSourcesCommand extends Command
 
         $crawler = new Crawler($response->body());
 
-        // Проверяем дату публикации из стандартных мета-тегов или тега <time>
         $pubDateStr = null;
         $metaDate = $crawler->filter('meta[property="article:published_time"], meta[name="pubdate"], meta[itemprop="datePublished"]');
         if ($metaDate->count() > 0) {
@@ -236,7 +197,6 @@ class ParseSourcesCommand extends Command
             $pubDateStr = $crawler->filter('time[datetime]')->first()->attr('datetime');
         }
 
-        // Если сайт отдал дату публикации и статье больше 36 часов — пропускаем старый архив
         if ($pubDateStr) {
             try {
                 $pubDate = \Carbon\Carbon::parse($pubDateStr);
@@ -244,9 +204,15 @@ class ParseSourcesCommand extends Command
                     return false;
                 }
             } catch (Exception $e) {
-                // Если формат даты нестандартный, продолжаем сбор
             }
         }
+
+        // Очищаем страницу от меню, футеров и боковых колонок перед сбором текста
+        $crawler->filter('header, footer, nav, aside, .sidebar, .related-news, script, style')->each(function (Crawler $node) {
+            foreach ($node as $n) {
+                $n->parentNode?->removeChild($n);
+            }
+        });
 
         $title = $crawler->filter('h1')->count() > 0
             ? trim($crawler->filter('h1')->first()->text())
@@ -275,7 +241,7 @@ class ParseSourcesCommand extends Command
         }
 
         if ($title && mb_strlen($fullText) > 100) {
-            $this->saveAndDispatch($source, $url, $title, $fullText);
+            $this->saveDraft($source, $url, $title, $fullText);
             return true;
         }
 
@@ -283,9 +249,9 @@ class ParseSourcesCommand extends Command
     }
 
     /**
-     * Сохраняет статью и ставит задачу в очередь на рерайт
+     * Сохраняет исходник в ленту со статусом 'new' без автоматической траты токенов
      */
-    protected function saveAndDispatch(Source $source, string $url, string $title, string $text): void
+    protected function saveDraft(Source $source, string $url, string $title, string $text): void
     {
         $hash = md5($source->user_id . '_' . $url);
 
@@ -295,22 +261,30 @@ class ParseSourcesCommand extends Command
 
         if ($exists) return;
 
-        $article = Article::create([
+        Article::create([
             'user_id' => $source->user_id,
             'source_id' => $source->id,
             'original_url' => $url,
             'content_hash' => $hash,
             'original_title' => mb_substr($title, 0, 250),
             'original_text' => $text,
-            'status' => 'pending',
+            'status' => 'new',
         ]);
 
-        RewriteArticleJob::dispatch($article);
-        $this->line(" -> Отправлено в Claude: {$title}");
+        $this->line(" -> Добавлено в ленту (ожидает клика): {$title}");
     }
-     /**
-     * Вспомогательный метод: гарантирует наличие https:// в ссылке
-     */
+
+        protected function resolveUrl(string $href, string $baseOrigin): string
+    {
+        if (preg_match('#^https?://#i', $href)) {
+            return $href;
+        }
+        if (str_starts_with($href, '//')) {
+            return 'https:' . $href;
+        }
+        return rtrim($baseOrigin, '/') . '/' . ltrim($href, '/');
+    }
+
     protected function normalizeUrl(string $url): string
     {
         $url = trim($url);
@@ -320,3 +294,4 @@ class ParseSourcesCommand extends Command
         return $url;
     }
 }
+

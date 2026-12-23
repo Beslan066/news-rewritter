@@ -19,11 +19,16 @@ class ArticleController extends Controller
             $query->where('source_id', $request->input('source_id'));
         }
 
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('rewritten_text', 'like', "%{$search}%")
-                  ->orWhere('original_title', 'like', "%{$search}%");
+                  ->orWhere('original_title', 'like', "%{$search}%")
+                  ->orWhere('original_text', 'like', "%{$search}%");
             });
         }
 
@@ -59,7 +64,7 @@ class ArticleController extends Controller
         $article->update(['status' => 'pending']);
         RewriteArticleJob::dispatch($article);
 
-        return back()->with('success', 'Статья отправлена на повторную генерацию.');
+        return back()->with('success', 'Статья отправлена на обработку нейросетью.');
     }
 
     public function destroy(Article $article)

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Exception;
 
 class ClaudeService
@@ -14,45 +13,39 @@ class ClaudeService
     public function __construct()
     {
         $this->apiKey = (string) config('services.anthropic.key');
-        // По умолчанию используем официальный шлюз ProxyAPI для протокола Anthropic
-        $this->baseUrl = rtrim((string) config('services.anthropic.url', 'https://proxyapi.ru'), '/');
+        $defaultUrl = 'https://' . 'api.proxyapi.ru' . '/anthropic/v1/messages';
+        $this->baseUrl = rtrim((string) config('services.anthropic.url', $defaultUrl), '/');
     }
 
-
-    /**
-     * Переписывает текст новости с учетом стиля пользователя и возвращает текст + расход токенов
-     *
-     * @param string $originalText Исходный заголовок и текст новости
-     * @param string $userPrompt Инструкция стиля от пользователя
-     * @param string $model Идентификатор модели Claude
-     * @return array{text: string, tokens_used: int}
-     * @throws Exception
-     */
-        public function rewrite(string $originalText, string $userPrompt, string $model = 'claude-haiku-5-5'): array
+    public function rewrite(string $originalText, string $userPrompt, string $model = 'claude-haiku-5-5'): array
     {
         if (empty($this->apiKey)) {
             throw new Exception('Не задан ANTHROPIC_API_KEY в файле .env');
         }
+
+        // Очищаем кодировку и ограничиваем длину до 4000 символов для экономии токенов
+        $originalText = mb_substr(mb_convert_encoding($originalText, 'UTF-8', 'UTF-8'), 0, 4000);
 
         $systemInstruction = implode("\n", [
             'Ты редактор официального информационного агентства. Перед тобой публичная новостная сводка из СМИ.',
             'Сделай глубокий нейтральный журналистский рерайт: полностью перестрой предложения и придумай новый заголовок, сохранив все факты, имена, даты и цифры.',
             'Не добавляй вводных фраз и не комментируй тему — выдавай сразу готовый заголовок и текст.',
             'Уникальность текста не ниже 40%',
-	    'Не удаляй более 10% информации',
-	    'Подстраивайся под стиль или жанр новости, например, если политика то серьезный деловой стиль, если культура то художественный и т.п',
-	    'Заголовок не более 75 символов',
+            'Не удаляй более 10% информации',
+            'Подстраивайся под стиль или жанр новости, например, если политика то серьезный деловой стиль, если культура то художественный и т.п',
+            'Заголовок не более 75 символов',
+            'Пиши строго на грамотном русском языке, без иероглифов и символов разметки Markdown (** или #).',
             'Стиль пользователя: ' . $userPrompt,
         ]);
 
-        // 1. Сначала пробуем основную модель Claude
+        // 1. Пробуем основную модель Claude
         $result = $this->callAnthropic($originalText, $systemInstruction, $model);
 
         if ($result !== null) {
             return $result;
         }
 
-        // 2. Если Claude отклонил новость (фильтр безопасности) — автоматически переписываем через резервную модель в ProxyAPI
+        // 2. Резервная модель DeepSeek в ProxyAPI (если Claude отклонил тему)
         return $this->callFallbackOpenAiFormat($originalText, $systemInstruction, 'deepseek-chat');
     }
 
@@ -85,28 +78,22 @@ class ClaudeService
                 $rewrittenText .= $block['text'];
             }
         }
-        $rewrittenText = trim($rewrittenText);
 
-        if (empty($rewrittenText)) {
-            return null; // Сигнал для перехода на резервную модель
+        if (empty(trim($rewrittenText))) {
+            return null;
         }
 
         $tokens = (int) (($data['usage']['input_tokens'] ?? 0) + ($data['usage']['output_tokens'] ?? 0));
-	
-	// Убираем двойные звездочки и решетки заголовков, чтобы текст сразу был готов к вставке
-	$rewrittenText = preg_replace('/\*\*(.*?)\*\*/u', '$1', $rewrittenText);
-	$rewrittenText = preg_replace('/^#+\s*/mu', '', $rewrittenText);
-	$rewrittenText = trim($rewrittenText);
 
         return [
-            'text' => $rewrittenText,
+            'text' => $this->cleanMarkdown($rewrittenText),
             'tokens_used' => $tokens,
         ];
     }
 
     protected function callFallbackOpenAiFormat(string $originalText, string $systemInstruction, string $fallbackModel): array
     {
-        $fallbackUrl = 'https://proxyapi.ru';
+        $fallbackUrl = 'https://' . 'api.proxyapi.ru' . '/openai/v1/chat/completions';
 
         $response = Http::withToken($this->apiKey)
             ->timeout(60)
@@ -131,16 +118,17 @@ class ClaudeService
         }
 
         $tokens = (int) ($data['usage']['total_tokens'] ?? 0);
-	
-	// Убираем двойные звездочки и решетки заголовков, чтобы текст сразу был готов к вставке
-	$rewrittenText = preg_replace('/\*\*(.*?)\*\*/u', '$1', $rewrittenText);
-	$rewrittenText = preg_replace('/^#+\s*/mu', '', $rewrittenText);
-	$rewrittenText = trim($rewrittenText);
 
         return [
-            'text' => $text,
+            'text' => $this->cleanMarkdown($text),
             'tokens_used' => $tokens,
         ];
     }
 
+    protected function cleanMarkdown(string $text): string
+    {
+        $text = preg_replace('/\*\*(.*?)\*\*/u', '$1', $text);
+        $text = preg_replace('/^#+\s*/mu', '', $text);
+        return trim($text);
+    }
 }
