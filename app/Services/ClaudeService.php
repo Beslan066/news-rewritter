@@ -129,6 +129,8 @@ class ClaudeService
     {
         $text = preg_replace('/\*\*(.*?)\*\*/u', '$1', $text);
         $text = preg_replace('/^#+\s*/mu', '', $text);
+        $text = preg_replace('/^Заголовок:\s*/iu', '', $text);
         return trim($text);
     }
+
 }

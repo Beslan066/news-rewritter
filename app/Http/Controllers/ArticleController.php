@@ -35,7 +35,7 @@ class ArticleController extends Controller
             });
         }
 
-        $articles = $query->orderBy('id', 'asc')->paginate(15)->withQueryString();
+        $articles = $query->paginate(10)->withQueryString();
 
         return view('dashboard', compact('articles', 'sources'));
     }
