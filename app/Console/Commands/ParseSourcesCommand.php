@@ -126,11 +126,12 @@ class ParseSourcesCommand extends Command
         $crawler = new Crawler($response->body());
 
         // 1. Сразу вырезаем шапку, меню и подвал сайта, чтобы не парсить "Правила использования", "Контакты" и т.п.
-        $crawler->filter('header, footer, nav, .footer, .header, .menu')->each(function (Crawler $node) {
+        $crawler->filter('header, footer, nav, form, [class*="footer"], [id*="footer"], [class*="header"], [class*="modal"], [class*="popup"], [class*="cookie"]')->each(function (Crawler $node) {
             foreach ($node as $n) {
                 $n->parentNode?->removeChild($n);
             }
         });
+
 
         // 2. Проверяем скрытую RSS-ленту
         $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
