@@ -125,6 +125,14 @@ class ParseSourcesCommand extends Command
 
         $crawler = new Crawler($response->body());
 
+        // 1. Сразу вырезаем шапку, меню и подвал сайта, чтобы не парсить "Правила использования", "Контакты" и т.п.
+        $crawler->filter('header, footer, nav, .footer, .header, .menu')->each(function (Crawler $node) {
+            foreach ($node as $n) {
+                $n->parentNode?->removeChild($n);
+            }
+        });
+
+        // 2. Проверяем скрытую RSS-ленту
         $rssLink = $crawler->filter('link[type="application/rss+xml"], link[type="application/atom+xml"]');
         if ($rssLink->count() > 0) {
             $href = $rssLink->first()->attr('href');
@@ -135,9 +143,11 @@ class ParseSourcesCommand extends Command
             }
         }
 
+        // 3. Собираем ссылки на статьи только из основной части страницы
         $articleUrls = [];
+        $stopWords = ['правила использования', 'политика конфиденциальности', 'о редакции', 'контакты', 'реклама на сайте', 'подписка'];
 
-        $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, $baseOrigin, &$articleUrls) {
+        $crawler->filter('a')->each(function (Crawler $node) use ($baseHost, $baseOrigin, $stopWords, &$articleUrls) {
             $href = trim((string) $node->attr('href'));
             $text = trim(preg_replace('/\s+/u', ' ', $node->text()));
 
@@ -147,6 +157,12 @@ class ParseSourcesCommand extends Command
 
             if (mb_strlen($text) < 25) return;
 
+            // Отсекаем служебные разделы по стоп-словам
+            $lowerText = mb_strtolower($text);
+            foreach ($stopWords as $word) {
+                if (str_contains($lowerText, $word)) return;
+            }
+
             $fullUrl = $this->resolveUrl($href, $baseOrigin);
             $linkHost = parse_url($fullUrl, PHP_URL_HOST);
 
@@ -155,27 +171,23 @@ class ParseSourcesCommand extends Command
             }
         });
 
+        // 4. Отбираем новые ссылки
         $newUrls = [];
         foreach ($articleUrls as $url) {
             $hash = md5($source->user_id . '_' . $url);
-            $exists = Article::where('user_id', $source->user_id)
-                ->where('content_hash', $hash)
-                ->exists();
-
-            if (!$exists) {
+            if (!Article::where('user_id', $source->user_id)->where('content_hash', $hash)->exists()) {
                 $newUrls[] = $url;
             }
         }
 
         $this->line(" -> Новых ссылок на странице: " . count($newUrls));
 
-        $collected = 0;
-        foreach ($newUrls as $articleUrl) {
-            if ($collected >= 5) break;
+        // 5. Берем первые 6 новых ссылок с сайта и сохраняем в обратном порядке (от 6-й к 1-й),
+        // чтобы самая верхняя новость на сайте (1-я) получила максимальный ID и встала на 1-е место!
+        $batch = array_reverse(array_slice($newUrls, 0, 6));
 
-            if ($this->scrapeSingleArticle($source, $articleUrl)) {
-                $collected++;
-            }
+        foreach ($batch as $articleUrl) {
+            $this->scrapeSingleArticle($source, $articleUrl);
         }
     }
 
