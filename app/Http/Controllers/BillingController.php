@@ -15,24 +15,24 @@ class BillingController extends Controller
         return [
             'start' => [
                 'name' => 'Старт',
-                'price' => 990,
+                'price' => 1,
                 'tokens' => 200000,
-                'approx_news' => '~200 новостей',
+                'approx_news' => '200 новостей',
                 'desc' => 'Для личных блогов и небольших Telegram-каналов.',
             ],
             'editorial' => [
                 'name' => 'Редакция',
-                'price' => 2490,
+                'price' => 2,
                 'tokens' => 700000,
-                'approx_news' => '~700 новостей',
+                'approx_news' => '700 новостей',
                 'desc' => 'Оптимально для региональных СМИ и сетки каналов.',
                 'popular' => true,
             ],
             'media' => [
                 'name' => 'Медиахолдинг',
-                'price' => 5990,
+                'price' => 59390,
                 'tokens' => 2000000,
-                'approx_news' => '~2 000 новостей',
+                'approx_news' => '2 000 новостей',
                 'desc' => 'Максимальный объем и работа со сложными моделями Claude.',
             ],
         ];
