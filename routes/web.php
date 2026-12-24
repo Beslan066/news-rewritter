@@ -38,6 +38,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::patch('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
     Route::post('/articles/{article}/regenerate', [ArticleController::class, 'regenerate'])->name('articles.regenerate');
+
+    Route::post('/articles/{article}/image', [ArticleController::class, 'uploadImage'])->name('articles.image.upload');
+    Route::delete('/articles/{article}/image', [ArticleController::class, 'deleteImage'])->name('articles.image.delete');
+
+
     Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

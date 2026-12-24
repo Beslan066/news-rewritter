@@ -265,6 +265,7 @@ echo json_encode(['status' => 'ok']);</pre>
                                         <option value="title">Заголовок новости</option>
                                         <option value="body">Основной текст новости</option>
                                         <option value="full_text">Заголовок + текст вместе</option>
+                                        <option value="image_url">Ссылка на прикрепленное фото (URL)</option>
                                         <option value="source_url">Ссылка на первоисточник</option>
                                         <option value="source_name">Название источника</option>
                                         <option value="static">Свое постоянное значение</option>

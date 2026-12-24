@@ -21,4 +21,10 @@ class Article extends Model
     {
         return $this->belongsTo(Source::class);
     }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+    }
+
 }

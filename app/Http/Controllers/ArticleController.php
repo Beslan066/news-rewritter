@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Jobs\RewriteArticleJob;
 use App\Models\Article;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
 
 class ArticleController extends Controller
 {
@@ -78,5 +80,35 @@ class ArticleController extends Controller
         $article->delete();
 
         return back()->with('success', 'Карточка удалена из ленты.');
+    }
+
+    public function uploadImage(Request $request, Article $article)
+    {
+        abort_if($article->user_id !== auth()->id(), 403);
+
+        $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120', // до 5 МБ
+        ]);
+
+        if ($article->image_path) {
+            Storage::disk('public')->delete($article->image_path);
+        }
+
+        $path = $request->file('image')->store('articles', 'public');
+        $article->update(['image_path' => $path]);
+
+        return back()->with('success', 'Фото прикреплено к посту.');
+    }
+
+    public function deleteImage(Article $article)
+    {
+        abort_if($article->user_id !== auth()->id(), 403);
+
+        if ($article->image_path) {
+            Storage::disk('public')->delete($article->image_path);
+            $article->update(['image_path' => null]);
+        }
+
+        return back()->with('success', 'Фото откреплено.');
     }
 }
