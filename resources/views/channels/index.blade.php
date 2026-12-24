@@ -295,33 +295,157 @@ echo json_encode(['status' => 'ok']);</pre>
         </form>
     </div>
 
-    <!-- Список подключенных площадок -->
+        <!-- Список подключенных площадок -->
     <div class="space-y-3">
         @forelse($channels as $channel)
-            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="font-bold text-slate-900">{{ $channel->name }}</span>
-                        <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-blue-50 text-blue-700">
-                            {{ $channel->type === 'telegram' ? 'Telegram' : 'Веб-сайт (API)' }}
-                        </span>
+            <div x-data="{
+                editing: false,
+                authType: '{{ $channel->auth_type ?? 'none' }}',
+                fields: @js($channel->field_mapping ?? []),
+                addField() {
+                    this.fields.push({ name: '', source: 'static', static: '' });
+                },
+                removeField(index) {
+                    this.fields.splice(index, 1);
+                }
+            }" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-slate-900">{{ $channel->name }}</span>
+                            <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-blue-50 text-blue-700">
+                                {{ $channel->type === 'telegram' ? 'Telegram' : 'Веб-сайт (API)' }}
+                            </span>
+                        </div>
+
+                        <div class="text-xs text-slate-500 mt-1">
+                            @if($channel->type === 'telegram')
+                                Канал: <strong class="text-slate-700">{{ $channel->tg_chat_id }}</strong>
+                            @else
+                                URL: <span class="text-slate-700">{{ $channel->webhook_url }}</span> • Полей настроено: <strong class="text-slate-700">{{ count($channel->field_mapping ?? []) }}</strong>
+                            @endif
+                        </div>
                     </div>
 
-                    <div class="text-xs text-slate-500 mt-1">
-                        @if($channel->type === 'telegram')
-                            Канал: <strong class="text-slate-700">{{ $channel->tg_chat_id }}</strong>
-                        @else
-                            URL: <span class="text-slate-700">{{ $channel->webhook_url }}</span> • Полей настроено: <strong class="text-slate-700">{{ count($channel->field_mapping ?? []) }}</strong>
-                        @endif
+                    <div class="flex items-center gap-3 text-xs">
+                        <button type="button" x-on:click="editing = !editing"
+                                class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium transition-colors">
+                            <span x-text="editing ? 'Закрыть' : 'Редактировать'"></span>
+                        </button>
+
+                        <form action="{{ route('channels.destroy', $channel) }}" method="POST" onsubmit="return confirm('Удалить эту площадку?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-slate-400 hover:text-red-600 font-medium px-2 py-1.5 transition-colors">
+                                Удалить
+                            </button>
+                        </form>
                     </div>
                 </div>
 
-                <form action="{{ route('channels.destroy', $channel) }}" method="POST" onsubmit="return confirm('Удалить эту площадку?');">
+                <!-- Выдвижная форма редактирования площадки -->
+                <form x-show="editing" x-cloak action="{{ route('channels.update', $channel) }}" method="POST" autocomplete="off"
+                      class="mt-4 pt-4 border-t border-slate-100 space-y-4">
                     @csrf
-                    @method('DELETE')
-                    <button type="submit" class="text-xs text-slate-400 hover:text-red-600 font-medium px-3 py-1.5 transition-colors">
-                        Удалить
-                    </button>
+                    @method('PATCH')
+                    <input type="hidden" name="type" value="{{ $channel->type }}">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Название площадки</label>
+                            <input type="text" name="name" value="{{ $channel->name }}" required
+                                   class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                        </div>
+
+                        @if($channel->type === 'telegram')
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Адрес или ID канала</label>
+                                <input type="text" name="tg_chat_id" value="{{ $channel->tg_chat_id }}" required
+                                       class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Новый токен бота (оставьте пустым, чтобы сохранить текущий)</label>
+                                <input type="text" name="tg_bot_token" autocomplete="off" placeholder="Введите новый токен только если перевыпустили его в @BotFather"
+                                       class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                            </div>
+                        @else
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">URL приема новостей</label>
+                                <input type="url" name="webhook_url" value="{{ $channel->webhook_url }}" required
+                                       class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Авторизация</label>
+                                <select name="auth_type" x-model="authType" class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                                    <option value="basic">Логин и пароль приложения</option>
+                                    <option value="header">Секретный ключ в заголовке (X-API-Key)</option>
+                                    <option value="bearer">Bearer Token</option>
+                                    <option value="none">Без авторизации</option>
+                                </select>
+                            </div>
+
+                            <div x-show="authType === 'basic' || authType === 'header'">
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Логин / Имя заголовка</label>
+                                <input type="text" name="auth_login" value="{{ $channel->auth_login }}"
+                                       class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                            </div>
+
+                            <div x-show="authType !== 'none'" class="md:col-span-2">
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Новый пароль / токен (оставьте пустым, чтобы не менять)</label>
+                                <input type="password" name="auth_secret" autocomplete="new-password" placeholder="••••••••••••"
+                                       class="w-full rounded-lg border-slate-300 text-xs focus:border-blue-600 focus:ring-blue-600">
+                            </div>
+
+                            <!-- Редактирование JSON-полей -->
+                            <div class="md:col-span-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-700">Поля отправки (POST JSON)</span>
+                                    <button type="button" x-on:click="addField()" class="px-2.5 py-1 bg-white border border-slate-300 rounded text-[11px] font-semibold text-slate-700">
+                                        + Добавить поле
+                                    </button>
+                                </div>
+
+                                <template x-for="(field, index) in fields" :key="index">
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200">
+                                        <div class="sm:col-span-4">
+                                            <input type="text" :name="'fields[' + index + '][name]'" x-model="field.name" placeholder="name"
+                                                   class="w-full rounded border-slate-300 text-xs py-1">
+                                        </div>
+                                        <div class="sm:col-span-4">
+                                            <select :name="'fields[' + index + '][source]'" x-model="field.source" class="w-full rounded border-slate-300 text-xs py-1">
+                                                <option value="title">Заголовок новости</option>
+                                                <option value="body">Основной текст новости</option>
+                                                <option value="full_text">Заголовок + текст</option>
+                                                <option value="source_url">Ссылка на источник</option>
+                                                <option value="source_name">Название источника</option>
+                                                <option value="static">Постоянное значение</option>
+                                            </select>
+                                        </div>
+                                        <div class="sm:col-span-3">
+                                            <input type="text" x-show="field.source === 'static'" :name="'fields[' + index + '][static]'" x-model="field.static" placeholder="Значение"
+                                                   class="w-full rounded border-slate-300 text-xs py-1">
+                                            <span x-show="field.source !== 'static'" class="text-[11px] text-slate-400">Авто</span>
+                                        </div>
+                                        <div class="sm:col-span-1 text-right">
+                                            <button type="button" x-on:click="removeField(index)" class="text-slate-400 hover:text-red-600 text-xs px-1.5">✕</button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" x-on:click="editing = false" class="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800">
+                            Отмена
+                        </button>
+                        <button type="submit" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">
+                            Сохранить изменения
+                        </button>
+                    </div>
                 </form>
             </div>
         @empty

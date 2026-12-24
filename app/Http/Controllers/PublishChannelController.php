@@ -72,6 +72,61 @@ class PublishChannelController extends Controller
         return redirect()->route('channels.index')->with('success', 'Площадка для публикации добавлена!');
     }
 
+        public function update(Request $request, PublishChannel $channel)
+    {
+        abort_if($channel->user_id !== auth()->id(), 403);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'tg_bot_token' => 'nullable|string|max:500',
+            'tg_chat_id' => 'required_if:type,telegram|nullable|string|max:100',
+            'webhook_url' => 'required_if:type,webhook|nullable|url|max:500',
+            'auth_type' => 'nullable|in:none,bearer,basic,header',
+            'auth_login' => 'nullable|string|max:255',
+            'auth_secret' => 'nullable|string|max:500',
+            'fields' => 'nullable|array',
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+        ];
+
+        if ($channel->type === 'telegram') {
+            $data['tg_chat_id'] = $validated['tg_chat_id'];
+            // Обновляем токен только если ввели новый
+            if (!empty(trim((string) ($validated['tg_bot_token'] ?? '')))) {
+                $data['tg_bot_token'] = trim($validated['tg_bot_token']);
+            }
+        } else {
+            $data['webhook_url'] = $validated['webhook_url'];
+            $data['auth_type'] = $validated['auth_type'] ?? 'none';
+            $data['auth_login'] = $validated['auth_login'] ?? null;
+
+            if (!empty(trim((string) ($validated['auth_secret'] ?? '')))) {
+                $data['auth_secret'] = trim($validated['auth_secret']);
+            }
+
+            $mapping = [];
+            if (!empty($validated['fields'])) {
+                foreach ($validated['fields'] as $row) {
+                    if (!empty(trim($row['name'] ?? ''))) {
+                        $mapping[] = [
+                            'name' => trim($row['name']),
+                            'source' => $row['source'] ?? 'title',
+                            'static' => $row['static'] ?? '',
+                        ];
+                    }
+                }
+            }
+            $data['field_mapping'] = $mapping;
+        }
+
+        $channel->update($data);
+
+        return redirect()->route('channels.index')->with('success', 'Настройки площадки обновлены!');
+    }
+
+
     public function destroy(PublishChannel $channel)
     {
         abort_if($channel->user_id !== auth()->id(), 403);

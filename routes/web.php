@@ -22,7 +22,7 @@ Route::get('/', function () {
 })->name('home');
 
 
-Route::resource('channels', PublishChannelController::class)->only(['index', 'store', 'destroy']);
+Route::resource('channels', PublishChannelController::class)->only(['index', 'store', 'update', 'destroy']);
 Route::post('/articles/{article}/publish', [PublishChannelController::class, 'publishArticle'])->name('articles.publish');
 
 Route::view('/terms', 'legal.terms')->name('legal.terms');
