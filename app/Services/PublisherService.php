@@ -66,8 +66,8 @@ class PublisherService
                 return;
             }
 
-            // 2. Длинный текст (от 1021 до 4096 символов) — ОДНА запись с большой картинкой сверху
-            $photoUrl = url('storage/' . $article->image_path);
+            // 2. Длинный текст (от 1021 до 4096 символов) — ОДНА запись с большой картинкой сверху через Cloudflare
+            $photoUrl = "{$baseUrl}/storage/" . ltrim($article->image_path, '/');
             $invisibleLink = '<a href="' . $photoUrl . '">&#8205;</a>';
 
             $response = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
