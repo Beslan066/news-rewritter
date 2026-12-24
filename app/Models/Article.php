@@ -9,8 +9,15 @@ class Article extends Model
     protected $fillable = [
         'user_id', 'source_id', 'original_url', 'content_hash',
         'original_title', 'original_text', 'rewritten_text','image_path',
-        'tokens_used', 'status'
+        'tokens_used', 'status', 'published_logs'
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'published_logs' => 'array'
+        ];
+    }
 
     public function user()
     {

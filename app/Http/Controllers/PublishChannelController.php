@@ -148,9 +148,18 @@ class PublishChannelController extends Controller
 
         try {
             $publisher->publish($article, $channel);
+
+            $logs = $article->published_logs ?? [];
+            $logs[] = [
+                'channel' => $channel->name,
+                'type' => $channel->type,
+                'at' => now()->format('d.m.Y H:i'),
+            ];
+            $article->update(['published_logs' => $logs]);
+
             return back()->with('success', "Новость успешно опубликована на площадке «{$channel->name}»!");
         } catch (Exception $e) {
-            return back()->with('error', 'Ошибка публикации: ' . $e->getMessage());
+            return back()->with('error', 'Ошибка публикации: ' . mb_substr($e->getMessage(), 0, 250));
         }
     }
 }

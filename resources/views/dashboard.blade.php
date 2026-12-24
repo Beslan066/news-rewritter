@@ -211,6 +211,17 @@
                 </div>
             @endif
 
+            <!-- Отметки о совершенных публикациях -->
+            @if(!empty($article->published_logs))
+                <div class="mb-4 flex flex-wrap items-center gap-2">
+                    @foreach($article->published_logs as $log)
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
+                            ✓ Опубликовано: <strong class="mx-1">{{ $log['channel'] }}</strong> ({{ $log['at'] }})
+                        </span>
+                    @endforeach
+                </div>
+            @endif
+
             <!-- Нижняя панель кнопок -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                 <div class="flex items-center gap-4 text-xs">
