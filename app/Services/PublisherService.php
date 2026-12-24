@@ -34,7 +34,7 @@ class PublisherService
         throw new Exception('Неизвестный тип площадки.');
     }
 
-    protected function sendToTelegram(PublishChannel $channel, string $title, string $body, Article $article): void
+        protected function sendToTelegram(PublishChannel $channel, string $title, string $body, Article $article): void
     {
         if (empty($channel->tg_bot_token) || empty($channel->tg_chat_id)) {
             throw new Exception('Не указан токен бота или ID канала.');
@@ -49,13 +49,11 @@ class PublisherService
 
         // Если к посту прикреплено фото
         if ($article->image_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($article->image_path)) {
-            $filePath = \Illuminate\Support\Facades\Storage::disk('public')->path($article->image_path);
-            $fileName = basename($filePath);
-
-            // 1. Если весь текст помещается в подпись к фото (до 1024 символов) — шлем одним фото-постом
+            // 1. Короткий текст (до 1020 символов) — отправляем нативным фото с подписью
             if (mb_strlen($fullMessage) <= 1020) {
+                $filePath = \Illuminate\Support\Facades\Storage::disk('public')->path($article->image_path);
                 $response = Http::timeout(25)
-                    ->attach('photo', file_get_contents($filePath), $fileName)
+                    ->attach('photo', file_get_contents($filePath), basename($filePath))
                     ->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendPhoto", [
                         'chat_id' => $channel->tg_chat_id,
                         'caption' => $fullMessage,
@@ -68,35 +66,29 @@ class PublisherService
                 return;
             }
 
-            // 2. Если текст длиннее 1024 символов — шлем фото с заголовком, а основной текст ответом (без дубля заголовка)
-            $photoRes = Http::timeout(25)
-                ->attach('photo', file_get_contents($filePath), $fileName)
-                ->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendPhoto", [
-                    'chat_id' => $channel->tg_chat_id,
-                    'caption' => "<b>{$safeTitle}</b>",
-                    'parse_mode' => 'HTML',
-                ]);
+            // 2. Длинный текст (от 1021 до 4096 символов) — ОДНА запись с большой картинкой сверху
+            $photoUrl = url('storage/' . $article->image_path);
+            $invisibleLink = '<a href="' . $photoUrl . '">&#8205;</a>';
 
-            if ($photoRes->failed() || !($photoRes->json('ok') ?? false)) {
-                throw new Exception('Ошибка Telegram sendPhoto: ' . ($photoRes->json('description') ?? $photoRes->body()));
-            }
-
-            $photoMessageId = $photoRes->json('result.message_id');
-
-            $textRes = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
+            $response = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
                 'chat_id' => $channel->tg_chat_id,
-                'text' => mb_substr($safeBody, 0, 4090),
+                'text' => $invisibleLink . mb_substr($fullMessage, 0, 4050),
                 'parse_mode' => 'HTML',
-                'reply_parameters' => $photoMessageId ? ['message_id' => $photoMessageId] : null,
+                'link_preview_options' => [
+                    'is_disabled' => false,
+                    'url' => $photoUrl,
+                    'prefer_large_media' => true,
+                    'show_above_text' => true,
+                ],
             ]);
 
-            if ($textRes->failed() || !($textRes->json('ok') ?? false)) {
-                throw new Exception('Ошибка Telegram sendMessage: ' . ($textRes->json('description') ?? $textRes->body()));
+            if ($response->failed() || !($response->json('ok') ?? false)) {
+                throw new Exception('Ошибка Telegram API: ' . ($response->json('description') ?? $response->body()));
             }
             return;
         }
 
-        // Обычный текстовый пост без фото
+        // Обычный пост без фото
         $response = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
             'chat_id' => $channel->tg_chat_id,
             'text' => mb_substr($fullMessage, 0, 4090),
@@ -107,6 +99,7 @@ class PublisherService
             throw new Exception('Ошибка Telegram API: ' . ($response->json('description') ?? $response->body()));
         }
     }
+
 
 
 
