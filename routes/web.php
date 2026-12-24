@@ -6,6 +6,9 @@ use App\Http\Controllers\PromptController;
 use App\Http\Controllers\SourceController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\PublishChannelController;
+
+
 
 
 use Illuminate\Support\Facades\Route;
@@ -18,14 +21,20 @@ Route::get('/', function () {
     return view('welcome', compact('plans'));
 })->name('home');
 
+
+Route::resource('channels', PublishChannelController::class)->only(['index', 'store', 'destroy']);
+Route::post('/articles/{article}/publish', [PublishChannelController::class, 'publishArticle'])->name('articles.publish');
+
 Route::view('/terms', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 Route::view('/requisites', 'legal.requisites')->name('legal.requisites');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [ArticleController::class, 'index'])->name('dashboard');
-    Route::resource('sources', SourceController::class)->only(['index', 'store', 'destroy']);
-    Route::resource('prompts', PromptController::class)->only(['index', 'store', 'destroy']);
+    Route::resource('sources', SourceController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('/sources/{source}/toggle', [SourceController::class, 'toggle'])->name('sources.toggle');
+
+    Route::resource('prompts', PromptController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::patch('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
     Route::post('/articles/{article}/regenerate', [ArticleController::class, 'regenerate'])->name('articles.regenerate');

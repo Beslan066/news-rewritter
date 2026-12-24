@@ -36,8 +36,10 @@ class ArticleController extends Controller
         }
 
         $articles = $query->paginate(10)->withQueryString();
+        $channels = $user->publishChannels()->where('is_active', true)->get();
 
-        return view('dashboard', compact('articles', 'sources'));
+        return view('dashboard', compact('articles', 'sources', 'channels'));
+
     }
 
     public function update(Request $request, Article $article)

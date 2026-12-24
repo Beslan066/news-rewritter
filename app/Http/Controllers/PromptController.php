@@ -33,4 +33,20 @@ class PromptController extends Controller
 
         return redirect()->route('prompts.index')->with('success', 'Стиль удален.');
     }
+
+
+    public function update(Request $request, Prompt $prompt)
+    {
+        abort_if($prompt->user_id !== auth()->id(), 403);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'system_prompt' => 'required|string',
+            'model' => 'required|string|in:claude-haiku-5-5,claude-sonnet-5-6',
+        ]);
+
+        $prompt->update($validated);
+
+        return redirect()->route('prompts.index')->with('success', 'Стиль успешно обновлен!');
+    }
 }

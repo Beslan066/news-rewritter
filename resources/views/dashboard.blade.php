@@ -117,7 +117,7 @@
 
             @elseif($article->status === 'pending')
                 <div class="mb-5">
-                    <div class="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg inline-block mb-2">Нейросеть переписывает текст...</div>
+                    <div class="text-xs font-semibold text-red-700 bg-ambreder-50 px-3 py-1.5 rounded-lg inline-block mb-2">Нейросеть переписывает текст...</div>
                     <h3 class="text-base font-bold text-slate-800">{{ $article->original_title }}</h3>
                 </div>
 
@@ -157,14 +157,30 @@
                     </form>
                 </div>
 
-                @if($article->status === 'completed')
-                    <button type="button"
-                            x-on:click="navigator.clipboard.writeText(document.getElementById('article-text-{{ $article->id }}').innerText); copied = true; setTimeout(() => copied = false, 2000)"
-                            class="inline-flex items-center px-4 py-2 rounded-lg text-xs font-medium transition-colors"
-                            :class="copied ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'">
-                        <span x-text="copied ? '✓ Скопировано' : 'Копировать пост'"></span>
-                    </button>
-                @elseif(in_array($article->status, ['new', 'failed']))
+                    @if($article->status === 'completed')
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if($channels->isNotEmpty())
+                            <form action="{{ route('articles.publish', $article) }}" method="POST" class="inline-flex items-center gap-1.5">
+                                @csrf
+                                <select name="channel_id" class="rounded-lg border-slate-300 text-xs py-2 pl-2.5 pr-7 text-slate-700 focus:border-blue-600 focus:ring-blue-600">
+                                    @foreach($channels as $ch)
+                                        <option value="{{ $ch->id }}">{{ $ch->name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm">
+                                    Опубликовать
+                                </button>
+                            </form>
+                        @endif
+
+                        <button type="button"
+                                x-on:click="navigator.clipboard.writeText(document.getElementById('article-text-{{ $article->id }}').innerText); copied = true; setTimeout(() => copied = false, 2000)"
+                                class="inline-flex items-center px-4 py-2 rounded-lg text-xs font-medium transition-colors"
+                                :class="copied ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'">
+                            <span x-text="copied ? '✓ Скопировано' : 'Копировать пост'"></span>
+                        </button>
+                    </div>
+                                @elseif(in_array($article->status, ['new', 'failed']))
                     <form action="{{ route('articles.regenerate', $article) }}" method="POST">
                         @csrf
                         <button type="submit"
@@ -177,6 +193,7 @@
             </div>
         </div>
     @empty
+
         <div class="bg-white rounded-xl border border-slate-200 border-dashed p-12 text-center">
             <h3 class="text-sm font-semibold text-slate-800 mb-1">Лента пока пуста</h3>
             <p class="text-sm text-slate-500 mb-4">Добавьте источники или нажмите кнопку «Запустить парсинг» сверху.</p>

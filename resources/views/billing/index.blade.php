@@ -65,7 +65,7 @@
                         <li>
                             Пакет: <strong class="text-slate-900" x-text="calcTokens({{ $plan['tokens'] }})"></strong> токенов
                         </li>
-                        <li>Неограниченное число источников</li>
+                        <li>До <strong class="text-slate-900">{{ $plan['max_sources'] ?? 10 }}</strong> источников (сайты, RSS, Telegram)</li>
                         <li>Свои промпты и стили без лимита</li>
                         <li>Парсинг сайтов, RSS и Telegram</li>
                     </ul>
@@ -110,7 +110,7 @@
                             <td class="px-6 py-4 text-slate-600">{{ number_format($payment->tokens_amount, 0, '.', ' ') }}</td>
                             <td class="px-6 py-4 text-slate-800 font-medium">{{ number_format($payment->amount, 0, '.', ' ') }} ₽</td>
                             <td class="px-6 py-4">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $payment->status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $payment->status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-amber-700' }}">
                                     {{ $payment->status === 'paid' ? 'Оплачен' : 'Ожидает' }}
                                 </span>
                             </td>

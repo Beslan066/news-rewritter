@@ -63,4 +63,41 @@ class User extends Authenticatable
             && $this->subscription_ends_at !== null 
             && $this->subscription_ends_at->isFuture();
     }
+
+    public function publishChannels()
+    {
+        return $this->hasMany(PublishChannel::class);
+    }
+
+    public function canPublishTelegram(): bool
+    {
+        return $this->hasActiveSubscription() 
+            && in_array($this->plan_name, ['Редакция', 'Медиахолдинг']);
+    }
+
+    public function canPublishWebsite(): bool
+    {
+        return $this->hasActiveSubscription() 
+            && $this->plan_name === 'Медиахолдинг';
+    }
+
+        public function maxSourcesLimit(): int
+    {
+        if (!$this->hasActiveSubscription()) {
+            return 0;
+        }
+
+        return match ($this->plan_name) {
+            'Медиахолдинг' => 100,
+            'Редакция' => 25,
+            default => 10, // Тариф «Старт»
+        };
+    }
+
+    public function canAddSource(): bool
+    {
+        return $this->sources()->count() < $this->maxSourcesLimit();
+    }
+
+
 }
