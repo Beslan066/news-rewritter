@@ -109,32 +109,79 @@
                     </div>
                 </form>
 
-                <!-- Блок прикрепления фото к готовому посту -->
-                <div class="mb-5 pt-3 border-t border-slate-100">
-                    @if($article->image_path)
+                <!-- Мгновенная загрузка/удаление фото без перезагрузки страницы -->
+                <div x-data="{
+                    imageUrl: @js($article->image_url),
+                    uploading: false,
+                    async upload(event) {
+                        const file = event.target.files[0];
+                        if (!file) return;
+                        this.uploading = true;
+                        const formData = new FormData();
+                        formData.append('image', file);
+                        try {
+                            const res = await fetch('{{ route('articles.image.upload', $article) }}', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                    'Accept': 'application/json'
+                                },
+                                body: formData
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.ok) {
+                                this.imageUrl = data.image_url;
+                            } else {
+                                alert(data.message || 'Ошибка загрузки фото (макс. 5 МБ, JPG/PNG/WebP)');
+                            }
+                        } catch (e) {
+                            alert('Сетевая ошибка при загрузке файла.');
+                        } finally {
+                            this.uploading = false;
+                            event.target.value = '';
+                        }
+                    },
+                    async remove() {
+                        this.uploading = true;
+                        try {
+                            const res = await fetch('{{ route('articles.image.delete', $article) }}', {
+                                method: 'DELETE',
+                                headers: {
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (res.ok) this.imageUrl = null;
+                        } finally {
+                            this.uploading = false;
+                        }
+                    }
+                }" class="mb-5 pt-3 border-t border-slate-100">
+
+                    <!-- Если фото прикреплено -->
+                    <template x-if="imageUrl">
                         <div class="flex items-center gap-4 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 w-fit">
-                            <img src="{{ $article->image_url }}" alt="Фото к посту" class="w-16 h-16 object-cover rounded-lg border border-slate-200">
+                            <img :src="imageUrl" alt="Фото к посту" class="w-16 h-16 object-cover rounded-lg border border-slate-200">
                             <div class="text-xs">
                                 <div class="font-semibold text-slate-800">Фото прикреплено</div>
                                 <div class="text-slate-500 mb-1.5">Уйдет в Telegram и на сайт</div>
-                                <form action="{{ route('articles.image.delete', $article) }}" method="POST">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:underline font-medium">Удалить фото</button>
-                                </form>
+                                <button type="button" x-on:click="remove()" :disabled="uploading" class="text-red-600 hover:underline font-medium">
+                                    <span x-text="uploading ? 'Удаление...' : 'Удалить фото'"></span>
+                                </button>
                             </div>
                         </div>
-                    @else
-                        <form action="{{ route('articles.image.upload', $article) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center">
-                            @csrf
-                            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600 cursor-pointer transition-colors">
-                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                <span>Прикрепить фото (JPG, PNG, WebP)</span>
-                                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" onchange="this.form.submit()" class="hidden">
-                            </label>
-                        </form>
-                    @endif
+                    </template>
+
+                    <!-- Если фото еще не прикреплено -->
+                    <template x-if="!imageUrl">
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600 cursor-pointer transition-colors">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            <span x-text="uploading ? 'Загрузка фото...' : 'Прикрепить фото (JPG, PNG, WebP)'"></span>
+                            <input type="file" accept="image/jpeg,image/png,image/webp" x-on:change="upload($event)" :disabled="uploading" class="hidden">
+                        </label>
+                    </template>
                 </div>
+
 
 
             @elseif($article->status === 'new')
