@@ -71,18 +71,20 @@ class ParseSourcesCommand extends Command
         }
     }
 
-    protected function parseTelegram(Source $source): void
+        protected function parseTelegram(Source $source): void
     {
         $clean = preg_replace('#^https?://(t\.me|telegram\.me)/(s/)?#i', '', trim($source->url));
         $username = trim($clean, '@/ ');
 
         if (empty($username)) return;
 
-        // Обязательно используем префикс /s/ для чтения публичной веб-ленты
-        $url = "https://" . "t.me/s/{$username}";
+        $defaultTgWeb = 'https://' . 't.me';
+        $baseWebUrl = rtrim((string) config('services.telegram.web_url', $defaultTgWeb), '/');
+        $fetchUrl = "{$baseWebUrl}/s/{$username}";
+
         $response = Http::withUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
             ->timeout(15)
-            ->get($url);
+            ->get($fetchUrl);
 
         if ($response->failed()) return;
 
@@ -91,6 +93,7 @@ class ParseSourcesCommand extends Command
 
         if ($messages->count() === 0) return;
 
+        // Берем последние 5 сообщений (переворачиваем, чтобы самое свежее сохранилось последним и встало 1-м в ленте)
         $nodes = array_slice($messages->each(fn(Crawler $node) => $node), -5);
 
         foreach ($nodes as $node) {
@@ -101,7 +104,10 @@ class ParseSourcesCommand extends Command
 
             $html = preg_replace('/<br\s*\/?>/i', "\n", $textNode->html());
             $text = trim(html_entity_decode(strip_tags($html)));
-            $link = $linkNode->attr('href');
+
+            // Нормализуем ссылку на оригинал поста, чтобы в базе всегда хранилась чистая ссылка t.me
+            $rawLink = (string) $linkNode->attr('href');
+            $link = preg_replace('#^https?://[^/]+/#', 'https://' . 't.me/', $rawLink);
 
             if (mb_strlen($text) < 40) continue;
 
@@ -109,6 +115,7 @@ class ParseSourcesCommand extends Command
             $this->saveDraft($source, $link, $title, $text);
         }
     }
+
 
     protected function parseWeb(Source $source): void
     {

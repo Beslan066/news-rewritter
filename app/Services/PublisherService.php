@@ -33,7 +33,7 @@ class PublisherService
         throw new Exception('Неизвестный тип площадки.');
     }
 
-    protected function sendToTelegram(PublishChannel $channel, string $title, string $body, string $sourceUrl): void
+        protected function sendToTelegram(PublishChannel $channel, string $title, string $body, string $sourceUrl): void
     {
         if (empty($channel->tg_bot_token) || empty($channel->tg_chat_id)) {
             throw new Exception('Не указан токен бота или ID канала.');
@@ -47,7 +47,9 @@ class PublisherService
         // Обрезаем до лимита Telegram (4096 символов)
         $message = mb_substr($message, 0, 4090);
 
-        $url = 'https://' . 'api.telegram.org' . "/bot{$channel->tg_bot_token}/sendMessage";
+        $defaultTgApi = 'https://' . 'api.telegram.org';
+        $baseUrl = rtrim((string) config('services.telegram.url', $defaultTgApi), '/');
+        $url = "{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage";
 
         $response = Http::timeout(15)->post($url, [
             'chat_id' => $channel->tg_chat_id,
@@ -60,6 +62,7 @@ class PublisherService
             throw new Exception('Ошибка Telegram API: ' . ($response->json('description') ?? $response->body()));
         }
     }
+
 
     protected function sendToWebsite(PublishChannel $channel, string $title, string $body, Article $article): void
     {

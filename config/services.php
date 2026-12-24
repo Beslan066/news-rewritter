@@ -42,5 +42,10 @@ return [
         'shop_id' => env('YOOKASSA_SHOP_ID'),
         'secret_key' => env('YOOKASSA_SECRET_KEY'),
     ],
+    'telegram' => [
+        'url' => env('TELEGRAM_API_URL'),
+        'web_url' => env('TELEGRAM_WEB_URL', env('TELEGRAM_API_URL')),
+    ],
+
 
 ];
