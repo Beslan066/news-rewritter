@@ -8,7 +8,7 @@ class Article extends Model
 {
     protected $fillable = [
         'user_id', 'source_id', 'original_url', 'content_hash',
-        'original_title', 'original_text', 'rewritten_text',
+        'original_title', 'original_text', 'rewritten_text','image_path',
         'tokens_used', 'status'
     ];
 
