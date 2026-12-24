@@ -47,15 +47,12 @@ class PublisherService
         $defaultTgApi = 'https://' . 'api.telegram.org';
         $baseUrl = rtrim((string) config('services.telegram.url', $defaultTgApi), '/');
 
-        // Если к посту прикреплено фото
         if ($article->image_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($article->image_path)) {
-            $filePath = \Illuminate\Support\Facades\Storage::disk('public')->path($article->image_path);
-            $fileName = basename($filePath);
-
-            // Если весь пост помещается в подпись к фото (до 1024 символов) — шлем одним постом
+            // 1. Если текст укладывается в лимит подписи к фото (до 1024 символов) — шлем стандартным фото-постом
             if (mb_strlen($fullMessage) <= 1020) {
+                $filePath = \Illuminate\Support\Facades\Storage::disk('public')->path($article->image_path);
                 $response = Http::timeout(25)
-                    ->attach('photo', file_get_contents($filePath), $fileName)
+                    ->attach('photo', file_get_contents($filePath), basename($filePath))
                     ->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendPhoto", [
                         'chat_id' => $channel->tg_chat_id,
                         'caption' => $fullMessage,
@@ -68,21 +65,27 @@ class PublisherService
                 return;
             }
 
-            // Если текст длиннее 1024 символов — отправляем фото с заголовком, а следом полный текст
-            $photoRes = Http::timeout(25)
-                ->attach('photo', file_get_contents($filePath), $fileName)
-                ->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendPhoto", [
-                    'chat_id' => $channel->tg_chat_id,
-                    'caption' => "<b>{$safeTitle}</b>",
-                    'parse_mode' => 'HTML',
-                ]);
+            // 2. Если текст длиннее 1024 символов — крепим картинку через превью в ОДНОМ сообщении (без дубля заголовка)
+            $invisibleLink = '<a href="' . $article->image_url . '">&#8205;</a>';
+            $response = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
+                'chat_id' => $channel->tg_chat_id,
+                'text' => $invisibleLink . mb_substr($fullMessage, 0, 4050),
+                'parse_mode' => 'HTML',
+                'link_preview_options' => [
+                    'is_disabled' => false,
+                    'url' => $article->image_url,
+                    'prefer_large_media' => true,
+                    'show_above_text' => true,
+                ],
+            ]);
 
-            if ($photoRes->failed() || !($photoRes->json('ok') ?? false)) {
-                throw new Exception('Ошибка Telegram sendPhoto: ' . ($photoRes->json('description') ?? $photoRes->body()));
+            if ($response->failed() || !($response->json('ok') ?? false)) {
+                throw new Exception('Ошибка Telegram API: ' . ($response->json('description') ?? $response->body()));
             }
+            return;
         }
 
-        // Обычная отправка текста (или продолжение после длинного фото-поста)
+        // Обычный текстовый пост без фото
         $response = Http::timeout(15)->post("{$baseUrl}/bot{$channel->tg_bot_token}/sendMessage", [
             'chat_id' => $channel->tg_chat_id,
             'text' => mb_substr($fullMessage, 0, 4090),
@@ -93,8 +96,6 @@ class PublisherService
             throw new Exception('Ошибка Telegram API: ' . ($response->json('description') ?? $response->body()));
         }
     }
-
-
 
     protected function sendToWebsite(PublishChannel $channel, string $title, string $body, Article $article): void
     {
