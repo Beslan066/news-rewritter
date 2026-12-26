@@ -7,8 +7,7 @@ use App\Http\Controllers\SourceController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PublishChannelController;
-
-
+use App\Http\Controllers\PublicPageController;
 
 
 use Illuminate\Support\Facades\Route;
@@ -22,9 +21,12 @@ Route::get('/', function () {
 })->name('home');
 
 
-Route::resource('channels', PublishChannelController::class)->only(['index', 'store', 'update', 'destroy']);
-Route::post('/articles/{article}/publish', [PublishChannelController::class, 'publishArticle'])->name('articles.publish');
-
+Route::get('/about', [PublicPageController::class, 'about'])->name('about');
+Route::get('/contacts', [PublicPageController::class, 'contacts'])->name('contacts');
+Route::get('/news', [PublicPageController::class, 'newsIndex'])->name('news.index');
+Route::get('/news/{slug}', [PublicPageController::class, 'newsShow'])->name('news.show');
+Route::get('/pricing', [PublicPageController::class, 'pricing'])->name('pricing');
+Route::get('/sitemap.xml', [PublicPageController::class, 'sitemap'])->name('sitemap');
 Route::view('/terms', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 Route::view('/requisites', 'legal.requisites')->name('legal.requisites');
@@ -35,6 +37,10 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/sources/{source}/toggle', [SourceController::class, 'toggle'])->name('sources.toggle');
 
     Route::resource('prompts', PromptController::class)->only(['index', 'store', 'update', 'destroy']);
+
+
+    Route::resource('channels', PublishChannelController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('/articles/{article}/publish', [PublishChannelController::class, 'publishArticle'])->name('articles.publish');
 
     Route::patch('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
     Route::post('/articles/{article}/regenerate', [ArticleController::class, 'regenerate'])->name('articles.regenerate');

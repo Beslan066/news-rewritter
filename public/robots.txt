@@ -1,2 +1,12 @@
 User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /sources
+Disallow: /prompts
+Disallow: /channels
+Disallow: /billing
 Disallow: /admin
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://lentaai.ru
