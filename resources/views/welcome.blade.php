@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="yandex-verification" content="0417be147f4f28cf" />
-    <title>{{ config('app.name', 'ЛентаАИ') }} — автоматический мониторинг и ИИ-редактура новостей для СМИ</title>
+    <title>{{ config('app.name', 'ЛентаИИ') }} — автоматический мониторинг и ИИ-редактура новостей для СМИ</title>
     
     <!-- SEO мета-теги -->
-    <meta name="description" content="ЛентаАИ — сервис автоматического сбора новостей из сайтов, RSS-лент и Telegram-каналов с выборочной ИИ-редактурой и публикацией в Telegram, WordPress, Drupal и 1С-Битрикс.">
-    <meta name="keywords" content="ЛентаАИ, мониторинг новостей для СМИ, ИИ редактура новостей, парсер новостей, автопостинг в телеграм, публикация на WordPress Drupal Битрикс">
+    <meta name="description" content="ЛентаИИ — сервис автоматического сбора новостей из сайтов, RSS-лент и Telegram-каналов с выборочной ИИ-редактурой и публикацией в Telegram, WordPress, Drupal и 1С-Битрикс.">
+    <meta name="keywords" content="ЛентаИИ, мониторинг новостей для СМИ, ИИ редактура новостей, парсер новостей, автопостинг в телеграм, публикация на WordPress Drupal Битрикс">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ url('/') }}">
 
     <!-- OpenGraph для соцсетей и мессенджеров -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ config('app.name', 'ЛентаАИ') }}">
+    <meta property="og:site_name" content="{{ config('app.name', 'ЛентаИИ') }}">
     <meta property="og:locale" content="ru_RU">
-    <meta property="og:title" content="{{ config('app.name', 'ЛентаАИ') }} — мониторинг и ИИ-редактура новостей">
+    <meta property="og:title" content="{{ config('app.name', 'ЛентаИИ') }} — мониторинг и ИИ-редактура новостей">
     <meta property="og:description" content="Бесплатный сбор новостей из открытых источников, выборочный рерайт по клику и публикация в Telegram или на ваш сайт.">
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:image" content="{{ asset('images/og-cover.png') }}">
@@ -26,12 +26,12 @@
     {
         "@@context": "https://schema.org",
         "@@type": "SoftwareApplication",
-        "name": "{{ config('app.name', 'ЛентаАИ') }}",
-        "alternateName": "LentaAI",
+        "name": "{{ config('app.name', 'ЛентаИИ') }}",
+        "alternateName": "LentaAi",
         "url": "{{ url('/') }}",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
-        "description": "Сервис для мониторинга новостных источников, выборочной ИИ-редактуры и публикации материалов в Telegram и CMS.",
+        "description": "Сервис для мониторинга новостных источников, выборочной ИИ-редактуры и публикации материалов на сайт и Telegram.",
         "offers": {
             "@@type": "AggregateOffer",
             "lowPrice": "990",
@@ -63,7 +63,7 @@
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <a href="{{ route('home') }}" class="flex items-center space-x-2.5">
-                <span class="font-bold text-lg tracking-tight text-slate-900">Лента<span class="text-blue-700">ИИ</span></span>
+                <h1 class="font-bold text-lg tracking-tight text-slate-900">Лента<span class="text-blue-700">ИИ</span></h1>
             </a>
 
             <nav aria-label="Основная навигация" class="hidden md:flex items-center space-x-7 text-base font-medium text-slate-600">
@@ -99,9 +99,9 @@
                     <div class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-700 text-sm font-semibold mb-5 border border-blue-200">
                         Умный мониторинг и редактура для СМИ и каналов
                     </div>
-                    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.15]">
+                    <h2 class="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.15]">
                         Выпускайте новости первыми — без ручного обхода десятков сайтов
-                    </h1>
+                    </h2>
                     <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed">
                         Система бесплатно собирает свежие публикации с сайтов, RSS и Telegram каждые 2 минуты. Вы выбираете нужные инфоповоды, делаете рерайт в один клик и сразу публикуете в Telegram или на ваш сайт.
                     </p>
