@@ -43,7 +43,7 @@
                         Выпускайте новости первыми — без ручного обхода десятков сайтов
                     </h1>
                     <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed">
-                        Система бесплатно собирает свежие публикации с сайтов, RSS и Telegram каждые 2 минуты. Вы выбираете нужные инфоповоды, делаете рерайт в один клик и сразу публикуете в Telegram или на ваш сайт.
+                        Система бесплатно собирает свежие публикации с сайтов, RSS и Telegram. Вы выбираете нужные инфоповоды, делаете рерайт в один клик и сразу публикуете на сайт или в Telegram.
                     </p>
                     <div class="mt-8 flex flex-wrap items-center gap-3.5">
                         <a href="{{ route('register') }}" class="inline-flex justify-center items-center px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-base font-semibold rounded-xl transition-colors shadow-sm">
@@ -64,7 +64,7 @@
                         </div>
                         <div>
                             <div class="text-xl font-bold text-slate-900">1 клик</div>
-                            <div class="text-slate-500">постинг в ТГ и CMS</div>
+                            <div class="text-slate-500">постинг в ТГ и на сайт</div>
                         </div>
                     </div>
                 </div>
@@ -106,7 +106,7 @@
 
                             <div class="bg-white p-4 rounded-xl border border-slate-200/80 space-y-2">
                                 <div class="flex items-center justify-between text-xs text-slate-400">
-                                    <span class="font-semibold text-blue-700">Сердало • Веб-сайт</span>
+                                    <span class="font-semibold text-blue-700">Источник 1 • Веб-сайт</span>
                                     <span>Сегодня, 13:35</span>
                                 </div>
                                 <div class="text-sm font-bold text-slate-900">
@@ -204,9 +204,9 @@
             </div>
         </section>
 
-        <!-- Принцип работы (3 шага) -->
-        <section id="features" class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+                <!-- Принцип работы (3 шага) -->
+        <section id="features" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 md:mb-12">
                 <div>
                     <span class="text-sm font-semibold text-blue-700">Принцип работы</span>
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1">
@@ -218,11 +218,11 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-7 shadow-sm flex flex-col justify-between">
+            <div class="flex lg:grid lg:grid-cols-3 gap-4 lg:gap-6 overflow-x-auto pb-4 lg:pb-0 snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0">
+                <!-- Шаг 1 -->
+                <div class="min-w-[85%] sm:min-w-[60%] lg:min-w-0 snap-start bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 font-bold text-sm flex items-center justify-center border border-blue-100">01</span>
                             <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">0 ₽ за сбор</span>
                         </div>
                         <h3 class="text-lg font-bold text-slate-900 mb-2">Подключите источники</h3>
@@ -237,10 +237,10 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-7 shadow-sm flex flex-col justify-between">
+                <!-- Шаг 2 -->
+                <div class="min-w-[85%] sm:min-w-[60%] lg:min-w-0 snap-start bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 font-bold text-sm flex items-center justify-center border border-blue-100">02</span>
                             <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Свои промпты</span>
                         </div>
                         <h3 class="text-lg font-bold text-slate-900 mb-2">Перепишите нужное по клику</h3>
@@ -254,10 +254,10 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-7 shadow-sm flex flex-col justify-between">
+                <!-- Шаг 3 -->
+                <div class="min-w-[85%] sm:min-w-[60%] lg:min-w-0 snap-start bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 font-bold text-sm flex items-center justify-center border border-blue-100">03</span>
                             <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">В 1 клик</span>
                         </div>
                         <h3 class="text-lg font-bold text-slate-900 mb-2">Опубликуйте на площадки</h3>
@@ -274,6 +274,7 @@
                 </div>
             </div>
         </section>
+
 
         <!-- Преимущества -->
         <section id="benefits" class="bg-white border-y border-slate-200/80">
@@ -299,10 +300,11 @@
             </div>
         </section>
 
-        <!-- Тарифы -->
+                <!-- Тарифы (вкладки на мобильном + 3 колонки на десктопе) -->
         <section id="pricing"
                  x-data="{
                     months: 1,
+                    activePlan: 'editorial',
                     discounts: { 1: 0, 3: 10, 6: 15, 12: 20 },
                     calcPrice(base) {
                         return Math.round((base * this.months) * (1 - this.discounts[this.months] / 100)).toLocaleString('ru-RU');
@@ -311,9 +313,9 @@
                         return (base * this.months).toLocaleString('ru-RU');
                     }
                  }"
-                 class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+                 class="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20">
 
-            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8 md:mb-12">
                 <div>
                     <span class="text-sm font-semibold text-blue-700">Тарифные планы</span>
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1">Выберите объем под задачи редакции</h2>
@@ -321,27 +323,40 @@
 
                 <!-- Переключатель срока -->
                 <div class="inline-flex flex-wrap gap-1.5 bg-slate-200/70 p-1.5 rounded-xl self-start">
-                    <button type="button" x-on:click="months = 1" :class="months === 1 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+                    <button type="button" x-on:click="months = 1" :class="months === 1 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
                         1 мес.
                     </button>
-                    <button type="button" x-on:click="months = 3" :class="months === 3 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5">
+                    <button type="button" x-on:click="months = 3" :class="months === 3 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1">
                         <span>3 мес.</span>
-                        <span class="px-1.5 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 font-bold">-10%</span>
+                        <span class="px-1.5 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 font-bold">-10%</span>
                     </button>
-                    <button type="button" x-on:click="months = 6" :class="months === 6 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5">
+                    <button type="button" x-on:click="months = 6" :class="months === 6 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1">
                         <span>6 мес.</span>
-                        <span class="px-1.5 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 font-bold">-15%</span>
+                        <span class="px-1.5 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 font-bold">-15%</span>
                     </button>
-                    <button type="button" x-on:click="months = 12" :class="months === 12 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-1.5">
+                    <button type="button" x-on:click="months = 12" :class="months === 12 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1">
                         <span>12 мес.</span>
-                        <span class="px-1.5 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 font-bold">-20%</span>
+                        <span class="px-1.5 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 font-bold">-20%</span>
                     </button>
                 </div>
             </div>
 
+            <!-- Вкладки выбора тарифа (видны только на мобильном) -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-xl mb-5 md:hidden">
+                @foreach($plans as $code => $plan)
+                    <button type="button"
+                            x-on:click="activePlan = '{{ $code }}'"
+                            :class="activePlan === '{{ $code }}' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                            class="py-2 px-2 rounded-lg text-xs font-bold transition-all text-center truncate">
+                        {{ $plan['name'] }}
+                    </button>
+                @endforeach
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach($plans as $code => $plan)
-                    <div class="bg-white rounded-2xl border {{ !empty($plan['popular']) ? 'border-blue-600 ring-1 ring-blue-600 shadow-md' : 'border-slate-200/80 shadow-sm' }} p-7 flex flex-col justify-between">
+                    <div :class="activePlan === '{{ $code }}' ? 'flex' : 'hidden md:flex'"
+                         class="bg-white rounded-2xl border {{ !empty($plan['popular']) ? 'border-blue-600 ring-1 ring-blue-600 shadow-md' : 'border-slate-200/80 shadow-sm' }} p-6 sm:p-7 flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between">
                                 <h3 class="text-lg font-bold text-slate-900">{{ $plan['name'] }}</h3>
@@ -354,7 +369,7 @@
 
                             <p class="mt-2 text-sm text-slate-500 leading-relaxed">{{ $plan['desc'] }}</p>
 
-                            <div class="mt-6 pb-6 border-b border-slate-100">
+                            <div class="mt-5 pb-5 border-b border-slate-100">
                                 <div class="flex items-baseline">
                                     <span class="text-3xl font-bold tracking-tight text-slate-900" x-text="calcPrice({{ $plan['price'] }}) + ' ₽'"></span>
                                     <span class="text-sm text-slate-500 ml-1.5" x-text="'/ ' + (months * 30) + ' дн.'"></span>
@@ -364,7 +379,7 @@
                                 </div>
                             </div>
 
-                            <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                            <ul class="mt-5 space-y-2.5 text-sm text-slate-700">
                                 <li>
                                     <strong class="text-slate-900" x-text="calcTokens({{ $plan['tokens'] }})"></strong> токенов
                                     <span class="text-slate-500">({{ $plan['approx_news'] }})</span>
@@ -382,13 +397,48 @@
                         </div>
 
                         <a href="{{ auth()->check() ? route('billing.index') : route('register') }}"
-                           class="mt-8 w-full inline-flex justify-center items-center py-3 px-4 rounded-xl text-sm font-semibold transition-colors {{ !empty($plan['popular']) ? 'bg-blue-700 hover:bg-blue-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-900' }}">
+                           class="mt-7 w-full inline-flex justify-center items-center py-3 px-4 rounded-xl text-sm font-semibold transition-colors {{ !empty($plan['popular']) ? 'bg-blue-700 hover:bg-blue-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-900' }}">
                             Подключить тариф
                         </a>
                     </div>
                 @endforeach
             </div>
         </section>
+
+        <!-- Блок контактов на главной -->
+        <section id="contacts" class="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-3">
+                    <span class="text-sm font-semibold text-blue-700">Контакты и поддержка</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                        Остались вопросы или нужен счет для организации?
+                    </h2>
+                    <p class="text-base text-slate-600 leading-relaxed">
+                        Поможем подключить источники, настроить промпты под стиль вашей редакции или оформить договор и закрывающие документы (УПД) для ООО и ИП.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-5 bg-[#F8F9FA] rounded-xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+                    <div>
+                        <div class="text-xs text-slate-400">Почта поддержки и отдела продаж</div>
+                        <a href="mailto:support@lentaai.ru" class="text-base font-bold text-blue-700 hover:underline">support@lentaai.ru</a>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Оператор платформы</div>
+                        <div class="text-sm font-semibold text-slate-800">ООО «ИНГТЕХ» (Республика Ингушетия, с.п. Экажево)</div>
+                    </div>
+                    <div class="pt-1 flex flex-wrap gap-3">
+                        <a href="{{ route('contacts') }}" class="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors">
+                            Все контакты
+                        </a>
+                        <a href="{{ route('legal.requisites') }}" class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold rounded-xl transition-colors">
+                            Реквизиты ООО
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
 
         <!-- Компактный аккордеон FAQ (вместо громоздких открытых блоков) -->
         <section id="faq" class="bg-white border-t border-slate-200/80">

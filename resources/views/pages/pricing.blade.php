@@ -21,7 +21,6 @@
     <!-- Заголовок и переключатель срока -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div class="max-w-2xl">
-            <span class="text-sm font-semibold text-blue-700">Тарифные планы</span>
             <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
                 Тарифы платформы «ЛентаИИ»
             </h1>

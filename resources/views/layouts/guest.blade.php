@@ -18,14 +18,11 @@
         
         <!-- Верхняя навигация -->
         <div class="max-w-md w-full mx-auto flex items-center justify-between">
-            <a href="{{ route('home') }}" class="flex items-center space-x-2.5">
-                <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs font-bold shadow-sm">
-                    ИТ
-                </span>
-                <span class="font-bold text-base tracking-tight text-slate-900">{{ config('app.name', 'Ингтех Редакция') }}</span>
+            <a class="flex items-center space-x-2.5">
+                <span class="font-bold text-xl tracking-tight text-slate-900">Лента<span class="text-blue-700">ИИ</span></span>
             </a>
             <a href="{{ route('home') }}" class="text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors">
-                ← На главную
+                На главную
             </a>
         </div>
 

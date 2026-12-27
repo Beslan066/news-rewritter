@@ -66,6 +66,36 @@
                 @endauth
             </div>
         </div>
+                <!-- Стильные мобильные вкладки (pills) внизу хедера -->
+        <nav aria-label="Мобильная навигация" class="md:hidden border-t border-slate-200/60 bg-[#F8F9FA]/95 py-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div class="max-w-6xl mx-auto px-4 flex items-center gap-2 whitespace-nowrap">
+                <a href="{{ route('home') }}#features"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {{ request()->routeIs('home') ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}">
+                    Возможности
+                </a>
+
+                <a href="{{ route('pricing') }}"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {{ request()->routeIs('pricing') ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}">
+                    Тарифы
+                </a>
+
+                <a href="{{ route('about') }}"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {{ request()->routeIs('about') ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}">
+                    О нас
+                </a>
+
+                <a href="{{ route('news.index') }}"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {{ request()->routeIs('news.*') ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}">
+                    Новости
+                </a>
+
+                <a href="{{ route('contacts') }}"
+                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {{ request()->routeIs('contacts') ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}">
+                    Контакты
+                </a>
+            </div>
+        </nav>
+
     </header>
 
     <!-- Основной контент -->

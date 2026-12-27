@@ -35,7 +35,7 @@ class BillingController extends Controller
                 'price' => 5990,
                 'tokens' => 2000000,
                 'max_sources' => 100,
-                'approx_news' => '1 000 новостей / мес',
+                'approx_news' => 'до 1 000 новостей / мес',
                 'desc' => 'До 100 источников + публикация в Telegram и автовыгрузка на сайты.',
             ],
         ];
