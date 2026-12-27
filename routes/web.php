@@ -31,7 +31,7 @@ Route::view('/terms', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 Route::view('/requisites', 'legal.requisites')->name('legal.requisites');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [ArticleController::class, 'index'])->name('dashboard');
     Route::resource('sources', SourceController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::patch('/sources/{source}/toggle', [SourceController::class, 'toggle'])->name('sources.toggle');
@@ -62,7 +62,7 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-    Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware(['auth','verified' ,'admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/stats', [AdminController::class, 'liveStats'])->name('stats');
         Route::get('/users', [AdminController::class, 'users'])->name('users');
