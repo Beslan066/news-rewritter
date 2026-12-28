@@ -50,6 +50,17 @@
                             <svg class="w-5 h-5 mr-3 {{ request()->routeIs('channels.*') ? 'text-blue-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
                             Публикации
                     </a>
+                    <a href="{{ route('dashboard.contacts') }}"
+                    class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.contacts*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                        <svg class="w-5 h-5 mr-3 {{ request()->routeIs('dashboard.contacts*') ? 'text-blue-600' : 'text-slate-400' }}"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>Контакты
+                    </a>
+
+
+                   
 
                 </nav>
             </div>
@@ -143,6 +154,42 @@
                 @endif
 
                 @yield('content')
+
+                <!-- Блок Поддержки -->
+                <div class="bg-emerald-50/70 rounded-xl border border-emerald-200/80 shadow-sm p-5 mt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-3.5">
+                            <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-900">Поддержка</span>
+                                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-100 text-emerald-800">
+                                        На связи
+                                    </span>
+                                </div>
+
+                                <p class="text-xs text-slate-600 mt-1">
+                                    Если у вас возникли вопросы, напишите нам на почту
+                                    <a href="mailto:support@lentaai.ru" class="font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2">
+                                        support@lentaai.ru
+                                    </a>
+                                    — мы ответим как можно скорее.
+                                </p>
+                            </div>
+                        </div>
+
+                        <a href="mailto:support@lentaai.ru"
+                        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors shadow-xs">
+                            Написать на email
+                        </a>
+                    </div>
+                </div>
             </main>
         </div>
     </div>

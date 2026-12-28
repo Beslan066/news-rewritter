@@ -74,6 +74,12 @@ class ArticleController extends Controller
         return back()->with('success', 'Статья отправлена на обработку нейросетью.');
     }
 
+    public function contacts()
+    {
+
+        return view('contacts');
+    }
+
     public function destroy(Article $article)
     {
         abort_if($article->user_id !== auth()->id(), 403);
