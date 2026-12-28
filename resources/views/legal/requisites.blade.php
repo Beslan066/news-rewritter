@@ -17,7 +17,7 @@
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <a href="{{ route('home') }}" class="font-bold text-base tracking-tight text-slate-900">
-                Лента<span class="text-blue-700">АИ</span>
+                Лента<span class="text-blue-700">ИИ</span>
             </a>
             <nav class="hidden md:flex items-center space-x-7 text-base font-medium text-slate-600">
                 <a href="{{ route('home') }}#audience" class="hover:text-blue-700 transition-colors">Для кого</a>
@@ -114,7 +114,7 @@
     <footer class="bg-[#F8F9FA] border-t border-slate-200 text-base text-slate-500">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-                <div class="font-bold text-base text-slate-900 mb-2">{{ config('app.name', 'ЛентаАИ') }}</div>
+                <div class="font-bold text-base text-slate-900 mb-2">ЛентаИИ</div>
                 <p class="leading-relaxed">Программный комплекс для автоматизированного мониторинга открытых источников и редакционной обработки текстовых материалов.</p>
             </div>
             <div>

@@ -43,7 +43,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-3">
-                        <h1 class="text-xl font-bold tracking-tight text-white">{{ config('app.name', 'ЛентаАИ') }} — Операционный монитор</h1>
+                        <h1 class="text-xl font-bold tracking-tight text-white">ЛентаИИ — Операционный монитор</h1>
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                             LIVE
