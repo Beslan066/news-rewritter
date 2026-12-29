@@ -61,7 +61,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
 
-        Route::get('/contacts', [ArticleController::class, 'contacts'])->name('dashboard.contacts');
+        Route::get('/dashboard/contacts', [ArticleController::class, 'contacts'])->name('dashboard.contacts');
 
 
 
